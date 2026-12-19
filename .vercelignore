@@ -3,3 +3,4 @@ tests/
 PROJECT_STATUS.md
 supabase/
 server/
+checks/

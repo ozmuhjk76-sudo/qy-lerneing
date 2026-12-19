@@ -79,6 +79,24 @@ export function showClassContent(root, course, openFile, escape) {
    const doc=root.ownerDocument;output.replaceChildren();
    if(file.file_type==='video'){
     const video=doc.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.style.maxWidth='100%';video.src=url;
+    // New range requests after expiration need a fresh access check.
+    let refreshedAt=0;
+    video.addEventListener('error',async()=>{
+     if(!video.isConnected)return;
+     const time=video.currentTime;
+     if(Date.now()-refreshedAt<30000){
+      output.textContent='تعذّر تشغيل الفيديو. أعد فتح الملف أو تحقق من تنسيقه.';
+      return;
+     }
+     refreshedAt=Date.now();
+     try{
+      const renewed=await openFile(file);
+      if(!video.isConnected)return;
+      video.addEventListener('loadedmetadata',()=>{if(time>0)video.currentTime=time;},{once:true});
+      video.src=renewed;
+      video.load();
+     }catch{if(video.isConnected)output.textContent='تعذر تجديد رابط الدرس. أعد فتح الملف من حسابك.';}
+    });
     output.append(video);
    }else{
     const a=doc.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='فتح الملف';output.append(a);

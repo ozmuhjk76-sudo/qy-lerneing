@@ -78,11 +78,21 @@ begin
   insert into public.qy_course_files(id,lesson_id,file_type,file_name,file_size,object_key,storage_provider) values(ticket,ticket,'pdf','qa.pdf',1,'courses/'||ticket||'/qa.pdf','r2');
   update public.qy_course_requests set course='QA'||ticket where user_id=ids[10];
   execute 'set local role authenticated';
+  update public.qy_course_requests set status='pending' where user_id=ids[14];
+  if not found then raise exception 'admin cannot review order'; end if;
+  begin
+    update public.qy_course_requests set status='approved' where user_id=ids[14];
+    raise exception 'approval without supporting documents succeeded';
+  exception when raise_exception then
+    if sqlerrm<>'Missing required purchase documents' then raise;end if;
+  end;
   if not exists(select 1 from public.qy_course_files where id=ticket) then raise exception 'admin read';end if;
   perform set_config('request.jwt.claim.sub',ids[10]::text,true);
   if not exists(select 1 from public.qy_course_files where id=ticket) then raise exception 'student read';end if;
   perform set_config('request.jwt.claim.sub',ids[11]::text,true);
   if exists(select 1 from public.qy_course_files where id=ticket) then raise exception 'other student read';end if;
+  update public.qy_course_requests set status='pending' where user_id=ids[11];
+  if found then raise exception 'student changed own approval';end if;
   begin perform public.qy_finance('wallet'); raise exception 'student read wallet'; exception when insufficient_privilege then null;end;
   execute 'reset role';
   perform set_config('request.jwt.claim.sub','',true);
@@ -93,6 +103,7 @@ begin
   execute 'reset role';
   if has_table_privilege('anon','public.qy_course_files','select') or has_function_privilege('anon','public.qy_finance(text,jsonb)','execute') then raise exception 'guest privileges';end if;
   perform set_config('request.jwt.claim.sub','',true);
+  update public.qy_course_requests set status='approved' where user_id=ids[14];
   update public.qy_course_requests set status='pending' where user_id=ids[1];
   if public.qy_network_office(ids[1],null,0) is not null or (select sum(amount_yer) from qy_network.level_entries where owner_id=ids[1])<>0 then
     raise exception 'ineligible sponsor retained new eligibility';
