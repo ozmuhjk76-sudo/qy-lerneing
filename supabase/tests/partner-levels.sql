@@ -52,6 +52,47 @@ begin
   office:=public.qy_network_office(ids[1],null,0);
   if (office->>'earned')::int<>42000 or (office->>'eventCount')::int<>7 then raise exception 'duplicate or missing reinstatement'; end if;
   if (public.qy_network_office(ids[1],null,1)->'history')<>'[]'::jsonb then raise exception 'ledger page overflow'; end if;
+  perform set_config('request.jwt.claim.sub',(select partner_auth_id::text from public.qy_partner_credentials where user_id=ids[1]),true);
+  if (public.qy_finance('wallet')->'balance'->>'available')::int<>42000 then raise exception 'balance'; end if;
+  if public.qy_finance('request',jsonb_build_object('id',spare,'amount',50000))->>'error' is null then raise exception 'overdraft'; end if;
+  for i in 1..2 loop
+   perform public.qy_finance('request',jsonb_build_object('id',spare,'amount',14000,'country','YE','beneficiary','Test User','method','Test Bank'));
+  end loop;
+  if (public.qy_finance('wallet')->'balance'->>'available')::int<>28000 then raise exception 'duplicate hold'; end if;
+  begin
+   perform public.qy_finance('review',jsonb_build_object('id',spare,'status','approved'));
+   raise exception 'partner accessed admin review';
+  exception when insufficient_privilege then null;end;
+  insert into public.qy_admins(user_id) values(ids[15]);
+  perform set_config('request.jwt.claim.sub',ids[15]::text,true);
+  if public.qy_finance('review',jsonb_build_object('id',spare,'status','paid','reference','QA'))->>'error' is null then raise exception 'skipped review';end if;
+  perform public.qy_finance('review',jsonb_build_object('id',spare,'status','approved'));
+  perform public.qy_finance('review',jsonb_build_object('id',spare,'status','paid','reference',spare));
+  if (qy_network.balance(ids[1])->>'paid')::int<>14000 or (qy_network.balance(ids[1])->>'available')::int<>28000 then raise exception 'payout math';end if;
+  if public.qy_finance('review',jsonb_build_object('id',spare,'status','paid','reference',spare))->>'error' is null then raise exception 'paid twice';end if;
+  if jsonb_array_length(public.qy_finance('audit')->'rows')<2 then raise exception 'missing audit'; end if;
+  if jsonb_array_length(public.qy_finance('members','{"filter":"partners"}')->'rows')<7 then raise exception 'member list';end if;
+  insert into public.qy_courses(id,title,specialty,price_usd,is_published) values(ticket,'QA'||ticket,'AI',50,true);
+  insert into public.qy_course_sections(id,course_id,title,sort_order) values(ticket,ticket,'QA',1);
+  insert into public.qy_course_lessons(id,section_id,title,sort_order) values(ticket,ticket,'QA',1);
+  insert into public.qy_course_files(id,lesson_id,file_type,file_name,file_size,object_key,storage_provider) values(ticket,ticket,'pdf','qa.pdf',1,'courses/'||ticket||'/qa.pdf','r2');
+  update public.qy_course_requests set course='QA'||ticket where user_id=ids[10];
+  execute 'set local role authenticated';
+  if not exists(select 1 from public.qy_course_files where id=ticket) then raise exception 'admin read';end if;
+  perform set_config('request.jwt.claim.sub',ids[10]::text,true);
+  if not exists(select 1 from public.qy_course_files where id=ticket) then raise exception 'student read';end if;
+  perform set_config('request.jwt.claim.sub',ids[11]::text,true);
+  if exists(select 1 from public.qy_course_files where id=ticket) then raise exception 'other student read';end if;
+  begin perform public.qy_finance('wallet'); raise exception 'student read wallet'; exception when insufficient_privilege then null;end;
+  execute 'reset role';
+  perform set_config('request.jwt.claim.sub','',true);
+  update public.qy_course_requests set status='pending' where user_id=ids[10];
+  perform set_config('request.jwt.claim.sub',ids[10]::text,true);
+  execute 'set local role authenticated';
+  if exists(select 1 from public.qy_course_files where id=ticket) then raise exception 'pending read';end if;
+  execute 'reset role';
+  if has_table_privilege('anon','public.qy_course_files','select') or has_function_privilege('anon','public.qy_finance(text,jsonb)','execute') then raise exception 'guest privileges';end if;
+  perform set_config('request.jwt.claim.sub','',true);
   update public.qy_course_requests set status='pending' where user_id=ids[1];
   if public.qy_network_office(ids[1],null,0) is not null or (select sum(amount_yer) from qy_network.level_entries where owner_id=ids[1])<>0 then
     raise exception 'ineligible sponsor retained new eligibility';

@@ -8,7 +8,7 @@ export async function http(path,{method='GET',token,body,headers={},raw=false}={
  if(raw)return r;const content=await r.text();return content?JSON.parse(content):null;
 }
 export const authPost=(path,body)=>http('/auth/v1/'+path,{method:'POST',body});
-export const rest=(path,token,method='GET',body)=>http('/rest/v1/'+path,{method,token,body,headers:{Prefer:'return=representation'}});
+export const rest=(path,token,method='GET',body)=>http('/rest/v1/'+path,{method,token,body,headers:path.startsWith('rpc/')?{}:{Prefer:'return=representation'}});
 export const filter=uid=>'?user_id=eq.'+encodeURIComponent(uid);
 export const userInfo=token=>http('/auth/v1/user',{token});
 export const signIn=(email,password)=>authPost('token?grant_type=password',{email:email.trim().toLowerCase(),password});

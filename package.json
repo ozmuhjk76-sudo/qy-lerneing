@@ -2,7 +2,8 @@
   "name": "qy-academy",
   "private": true,
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "postinstall": "node checks/production.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1194.0",

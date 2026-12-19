@@ -3,9 +3,9 @@ import {studentLogin,signup,recover,reset,handleReturn} from './access.js';
 import {student,classroom,remember} from './student.js';
 import {admin} from './admin.js';
 import {partner} from './partner.js';
-import {findTracks,byId} from './data.js';
+import {findTracks,byId,syncCatalog} from './data.js';
 import {ic,esc,link,msg} from './ui.js';
-import {has,save} from './service.js';
+import {has,save,rest} from './service.js';
 const $=s=>document.querySelector(s),main=$('main'),nav=$('#nav'),menu=$('#menu'),dialog=$('#search-dialog'),form=$('#search-form'),input=form.elements.q;
 document.querySelectorAll('[data-ic]').forEach(i=>i.innerHTML=ic(i.dataset.ic));
 function closeMenu(){nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','فتح القائمة');}
@@ -30,6 +30,10 @@ async function render(focus=false){
  nav.querySelectorAll('a').forEach(a=>{if(a.hash==='#'+(track?'catalog':route))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  main.firstElementChild?.dispatchEvent(new Event('qy-leave'));const el=document.createElement('div');main.replaceChildren(el);window.scrollTo(0,0);if(focus)main.focus({preventScroll:true});
  try{
+ if(track||route==='catalog'||route==='home'){
+  await syncCatalog(rest).catch(()=>{});
+  if(ticket!==seq)return;
+ }
  if(track)return detail(el,track.id);switch(route){
  case 'home':return home(el);case 'catalog':return catalog(el,q.get('q')||'');case 'about':case 'help':case 'pricing':case 'privacy':case 'opportunity':return info(el,route);
  case 'register':await signup(el,q.get('invite'));break;case 'recover':return recover(el);case 'reset':return reset(el);case 'login':return studentLogin(el);case 'student':await student(el);break;case 'classroom':await classroom(el);break;case 'partner':await partner(el);break;case 'admin':await admin(el);break;default:missing(el);}

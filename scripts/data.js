@@ -6,7 +6,7 @@ export const tracks=[
 ];
 export const byId=id=>tracks.find(t=>t.id===id);
 export const countries=[['YE-N','اليمن – الشمال','YER',500],['YE-S','اليمن – الجنوب','YER',1500],['SA','السعودية','SAR',3.75],['AE','الإمارات','AED',3.6725],['US','الولايات المتحدة','USD',1],['OTHER','دولة أخرى','USD',1]];
-export const localPrice=r=>(r[3]*50).toLocaleString('ar')+' '+r[2];
+export const localPrice=(r,usd=50)=>(r[3]*usd).toLocaleString('ar')+' '+r[2];
 export const nationalities=['يمني','سعودي','إماراتي','مصري','عماني','كويتي','قطري','بحريني','أردني','سوداني','عراقي','سوري','أخرى'];
 export const statusText=s=>({pending:'قيد المراجعة',approved:'معتمد',rejected:'مرفوض'}[s]||'لم يُقدَّم');
 export const codeOf=n=>'QY-'+String(n).padStart(6,'0');
@@ -20,3 +20,19 @@ export const faqs=[
  ['أين أجد بوابة الشركاء؟','افتح دورتك المعتمدة واختر بوابة الشركاء. فعّل العضوية مرة واحدة ببريد الطالب، وبعدها سجّل الدخول برقم عضويتك وكلمة مرور الشريك.'],
  ['ما تكلفة الدورة؟','السعر الأساسي للدورة ٥٠ دولاراً. يعرض نموذج الاشتراك القيمة المرجعية حسب منطقة الإقامة. احصل على بيانات التحويل الرسمية من الإدارة.']
 ];
+
+const prices=new Map();
+const originalTopics=new Map(tracks.map(t=>[t.id,[...t.topics]]));
+export const coursePrice=(specialty,title)=>prices.get(specialty+':'+title)??50;
+export async function syncCatalog(rest){
+ const list=await rest('rpc/qy_published_catalog',undefined,'POST',{});
+ if(!Array.isArray(list))throw Error('تعذر تحميل الدليل.');
+ prices.clear();
+ for(const track of tracks)track.topics=[...originalTopics.get(track.id)];
+ for(const row of list){
+  const track=byId(row.specialty);
+  if(!track||!row.title)continue;
+  if(!track.topics.includes(row.title))track.topics.push(row.title);
+  prices.set(row.specialty+':'+row.title,Number(row.price_usd));
+ }
+}

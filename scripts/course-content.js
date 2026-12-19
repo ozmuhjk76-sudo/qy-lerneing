@@ -7,7 +7,7 @@ export async function readClassContent(rest, access, enrollment) {
  if (!access || enrollment?.status !== 'approved') return null;
  const query = new URLSearchParams({
   title: exact(enrollment.course), specialty: exact(enrollment.specialty), is_published:'eq.true', limit:'2',
-  select:'id,title,description,qy_course_sections(id,title,sort_order,qy_course_lessons(id,title,description,duration_seconds,sort_order,qy_course_files(id,file_name,file_type,object_key)))'
+  select:'id,title,description,qy_course_sections(id,title,sort_order,qy_course_lessons(id,title,description,duration_seconds,sort_order,qy_course_files(id,file_name,file_type,object_key,storage_provider)))'
  });
  const matched = await rest('qy_courses?'+query,access);
  if (!Array.isArray(matched) || matched.length !== 1) return null;
@@ -19,7 +19,26 @@ export async function readClassContent(rest, access, enrollment) {
  }))};
 }
 
+export async function lessonStorage(access,body){
+ const response=await fetch('https://qy-lerneing.vercel.app/api/lesson-file',{
+   method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},
+   body:JSON.stringify(body),cache:'no-store',redirect:'error'
+ });
+ if(!response.ok)throw Error('تعذر الوصول لمخزن الدروس الخاص. تحقّق من صلاحيتك وأعد المحاولة.');
+ const result=await response.json();
+ if(result.url){
+   const url=new URL(result.url);
+   if(url.protocol!=='https:'||!url.hostname.endsWith('.r2.cloudflarestorage.com'))throw Error('عنوان التخزين غير صالح.');
+ }
+ return result;
+}
+
 export async function makeCourseFileLink(http, base, access, file) {
+ if(file?.storage_provider==='r2'){
+  const result=await lessonStorage(access,{action:'read',id:file.id});
+  if(!result.url)throw Error('تعذر فتح الدرس.');
+  return result.url;
+ }
  const parts=typeof file?.object_key==='string'?file.object_key.split('/'):[];
  if (!access || !parts.length || parts.some(p=>!p || p==='.' || p==='..' || /[\\\u0000-\u001f]/.test(p))) {
   throw Error('مسار الملف غير صالح.');

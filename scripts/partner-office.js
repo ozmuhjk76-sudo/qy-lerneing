@@ -1,3 +1,4 @@
+import {mountFinance} from './finance.js';
 import {crumb,esc,feedback,ic,loading,msg} from './ui.js';
 import {partnerCall,token,logout} from './service.js';
 import {PRODUCTION} from './config.js';
@@ -46,16 +47,17 @@ function direct(info){
 
 export async function mountOffice(el,onSignOut){
  let info,focus=null,historyPage=0,directPage=0,tab='tree',serial=0;
- const tabs=[['tree','شجرة الفريق','branch'],['history','سجل العمولات','history'],['direct','الدعوات','team'],['plan','طريقة الاحتساب','book']];
+ const tabs=[['tree','شجرة الفريق','branch'],['wallet','المحفظة','coins'],['history','سجل العمولات','history'],['direct','الدعوات','team'],['plan','طريقة الاحتساب','book']];
  const $=s=>el.querySelector(s);
  el.innerHTML=loading;
  function current(){
+   if(tab==='wallet')return '';
    return tab==='tree'?tree(info):tab==='history'?ledger(info.network,historyPage):tab==='direct'?direct(info):planExplorer();
  }
  function draw(){
    el.innerHTML=`<section class="container page partner-page"><div class="office-nav">${crumb('مكتب الشريك')}<div><button class="net-text" data-refresh>${symbol('history',16)} تحديث</button><button class="net-text" data-out>خروج</button></div></div>${header(info)}
    <nav class="net-tabs" aria-label="أقسام مكتب الشريك">${tabs.map(([id,label,icon])=>`<button type="button" data-tab="${id}" aria-pressed="${tab===id}">${symbol(icon,18)}${label}</button>`).join('')}</nav>
-   ${feedback}<div id="net-body">${current()}</div></section>`;wirePlan(el);
+   ${feedback}<div id="net-body">${current()}</div></section>`;wirePlan(el);if(tab==='wallet')mountFinance($('#net-body'),'partner');
  }
  async function load(){
    const id=++serial;
@@ -72,6 +74,7 @@ export async function mountOffice(el,onSignOut){
    const b=event.target.closest('button');if(!b||b.disabled)return;
    const d=b.dataset;
    try{
+     if(b.closest('.money-view'))return;
      if(d.out!==undefined){await logout('partner');await onSignOut();return;}
      if(d.tab){tab=d.tab;draw();el.querySelector('[data-tab="'+tab+'"]').focus({preventScroll:true});return;}
      if(d.copy){

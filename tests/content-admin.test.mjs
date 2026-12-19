@@ -25,7 +25,12 @@ await publishCourse(async (path,t,method,body)=>{
  assert.equal(method,'PATCH');assert.deepEqual(body,{is_published:true});return [{is_published:true}];
 },'admin fixture',candidate);
 assert.equal(call,2);
-await assert.rejects(()=>publishCourse(()=>assert.fail('must not query'),'admin fixture',{...candidate,title:'غير موجود'}));
+await assert.rejects(()=>publishCourse(()=>assert.fail('must not query'),'admin fixture',{...candidate,specialty:'invalid'}));
 await assert.rejects(()=>publishCourse(()=>[{}],'admin fixture',candidate));
 await assert.rejects(()=>publishCourse((_p,_t,m)=>m?[]:ready,'admin fixture',candidate));
 console.log('5 publication checks passed');
+
+assert.equal(contentPayload('course',d({price:'74.50'}),{id:p}).price_usd,74.5);
+assert.throws(()=>contentPayload('course',d({price:'0'}),{id:p}));
+assert.deepEqual(await identifyUpload(mock('video/mp4',[0,0,0,0,102,116,121,112],100*1024*1024),true),['video','mp4']);
+await assert.rejects(()=>identifyUpload(mock('video/mp4',[0,0,0,0,102,116,121,112],513*1024*1024),true));
