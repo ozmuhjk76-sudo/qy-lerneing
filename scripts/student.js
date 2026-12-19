@@ -1,6 +1,8 @@
+import {BASE} from './config.js';
+import {readClassContent,makeCourseFileLink,showClassContent} from './course-content.js';
 import {tracks,byId,countries,localPrice,statusText,codeOf} from './data.js';
 import {ic,kicker,link,crumb,field,opts,feedback,bind,msg,loading,esc} from './ui.js';
-import {token,member,userInfo,rest,filter,logout,notify,checkJPEG,upload,submitRow} from './service.js';
+import {token,member,userInfo,rest,filter,logout,notify,checkJPEG,upload,submitRow,http} from './service.js';
 const file=(label,name)=>field(label,name,'file','accept="image/jpeg,.jpg,.jpeg" required');
 const pill=s=>`<span class="pill ${['approved','pending','rejected'].includes(s)?s:''}">${esc(statusText(s))}</span>`;
 const refreshBtn='<button class="btn outline" id="refresh">تحديث الحالة</button>';
@@ -29,5 +31,12 @@ export async function classroom(el){
  el.innerHTML=loading;const t=await token('student'),u=await userInfo(t),[row]=await rest('qy_course_requests'+filter(u.id)+'&select=course,specialty,status',t);
  if(!el.isConnected)return;
  if(row?.status!=='approved'){el.innerHTML=`<section class="container narrow page">${crumb('الدورة')}<div class="panel"><h1>الدخول بعد اعتماد الاشتراك</h1><p>تابع حالة طلبك من بوابة الطالب.</p>${link('/#student','العودة إلى حسابي')}</div></section>`;return;}
- el.innerHTML=`<section class="container page">${crumb(row.course)}${kicker(byId(row.specialty)?.name||'الدورة التعليمية')}<h1>${esc(row.course)}</h1>${pill(row.status)}<div class="desk classdesk"><section class="panel"><h2>مواد الدورة</h2><p>اشتراكك معتمد. لم تُنشر مواد هذا المقرر بعد.</p><ul class="resources">${['الدروس','التمارين','المشروع التطبيقي'].map(n=>`<li>${n}<small>بانتظار النشر</small></li>`).join('')}</ul>${link('/#student','العودة إلى حساب الطالب','outline')}</section><aside class="member">${ic('team',32)}<h2>كن من شركاء النجاح</h2><p>ادخل برقم عضويتك، أو فعّل حساب الشريك لأول مرة ببريدك التعليمي.</p>${link('/partner/','بوابة الشركاء','gold','team')}</aside></div></section>`;
+ el.innerHTML=`<section class="container page">${crumb(row.course)}${kicker(byId(row.specialty)?.name||'الدورة التعليمية')}<h1>${esc(row.course)}</h1>${pill(row.status)}<div class="desk classdesk"><section class="panel"><h2>مواد الدورة</h2><div id="class-content" aria-live="polite">جارٍ تحميل مواد الدورة…</div>${link('/#student','العودة إلى حساب الطالب','outline')}</section><aside class="member">${ic('team',32)}<h2>كن من شركاء النجاح</h2><p>ادخل برقم عضويتك، أو فعّل حساب الشريك لأول مرة ببريدك التعليمي.</p>${link('/partner/','بوابة الشركاء','gold','team')}</aside></div></section>`;
+ const root=el.querySelector('#class-content');
+ try {
+  const course=await readClassContent(rest,t,row);
+  if(root.isConnected)showClassContent(root,course,async file=>makeCourseFileLink(http,BASE,await token('student'),file),esc);
+ } catch {
+  if(root.isConnected)root.textContent='تعذّر تحميل مواد الدورة. أعد فتح الصفحة للمحاولة مرة ثانية.';
+ }
 }

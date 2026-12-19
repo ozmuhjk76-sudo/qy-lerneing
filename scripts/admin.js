@@ -1,3 +1,4 @@
+import {mountContentAdmin} from './content-admin.js';
 import {auth,field,pass,feedback,bind,msg,opts,esc,ic,crumb,kicker,loading} from './ui.js';
 import {signIn,has,save,token,logout,filter,rest,http,userInfo} from './service.js';
 import {statusText,simplify,byId} from './data.js';
@@ -9,7 +10,7 @@ export async function admin(el){
 }
 async function panel(el){
  el.innerHTML=loading;const t=await token('admin'),u=await userInfo(t);await verify(t,u.id);if(!el.isConnected)return;
- el.innerHTML=`<section class="container page">${crumb('إدارة القبول')}<div class="row"><div>${kicker('QY MANAGEMENT')}<h1>إدارة القبول</h1></div><div class="actions"><button class="btn outline" id="refresh">تحديث</button><button class="btn outline" id="out">خروج</button></div></div><div class="stats"></div><div class="panel"><h2>طلبات الدورات</h2><div class="toolbar"><label class="search-input">${ic('search')}<input type="search" id="q" placeholder="ابحث بالدورة أو معرف الطالب" aria-label="بحث في الطلبات"></label><label class="field"><select id="state" aria-label="حالة الطلب">${opts([['','كل الحالات'],['pending','قيد المراجعة'],['approved','معتمد'],['rejected','مرفوض']])}</select></label></div>${feedback}<div id="requests"></div></div><dialog id="document" aria-labelledby="doc-label"><div class="row"><h2 id="doc-label">وثيقة الطالب</h2><button class="icon-btn" aria-label="إغلاق">${ic('close')}</button></div><img alt="الوثيقة المحددة"></dialog></section>`;
+ el.innerHTML=`<section class="container page">${crumb('إدارة القبول')}<div class="row"><div>${kicker('QY MANAGEMENT')}<h1>إدارة القبول</h1></div><div class="actions"><button class="btn outline" id="refresh">تحديث</button><button class="btn outline" id="out">خروج</button></div></div><div class="stats"></div><div class="panel"><h2>طلبات الدورات</h2><div class="toolbar"><label class="search-input">${ic('search')}<input type="search" id="q" placeholder="ابحث بالدورة أو معرف الطالب" aria-label="بحث في الطلبات"></label><label class="field"><select id="state" aria-label="حالة الطلب">${opts([['','كل الحالات'],['pending','قيد المراجعة'],['approved','معتمد'],['rejected','مرفوض']])}</select></label></div>${feedback}<div id="requests"></div></div><details class="panel" id="content-panel"><summary>إدارة المحتوى التعليمي</summary><div id="content-admin"></div></details><dialog id="document" aria-labelledby="doc-label"><div class="row"><h2 id="doc-label">وثيقة الطالب</h2><button class="icon-btn" aria-label="إغلاق">${ic('close')}</button></div><img alt="الوثيقة المحددة"></dialog></section>`;
  const $=s=>el.querySelector(s),dlg=$('#document'),status=$('[role=status]');let rows=[],url='';
  function release(){if(url)URL.revokeObjectURL(url);url='';dlg.querySelector('img').removeAttribute('src');}
  dlg.querySelector('button').onclick=()=>dlg.close();dlg.onclose=release;el.addEventListener('qy-leave',release,{once:true});
@@ -27,5 +28,13 @@ async function panel(el){
  b.disabled=true;try{const access=await token('admin');if(b.dataset.doc){const n=b.dataset.doc,path=n==='receipt'?'qy-receipts/'+id+'/receipt.jpg':'qy-identity/'+id+'/'+n+'.jpg';const res=await http('/storage/v1/object/authenticated/'+path,{token:access,raw:true});const blob=await res.blob();if(!el.isConnected)return;release();url=URL.createObjectURL(blob);dlg.querySelector('img').src=url;$('#doc-label').textContent=b.textContent;dlg.showModal();}
  else if(next){const changed=await rest('qy_course_requests'+filter(id)+'&status=eq.'+encodeURIComponent(row.status),access,'PATCH',{status:next});await reload();msg(status,changed.length?'تم تحديث حالة الطلب.':'تغيّرت الحالة أثناء المراجعة. تم تحميل آخر تحديث.');}}
  catch(err){msg(status,err.message,true);}finally{b.disabled=false;}};
+ let contentLoaded=false;
+ $('#content-panel').ontoggle=async()=>{
+  if(!$('#content-panel').open||contentLoaded)return;
+  contentLoaded=true;
+  const container=$('#content-admin');container.textContent='جارٍ تحميل المحتوى…';
+  try{await mountContentAdmin(container);}
+  catch{contentLoaded=false;container.textContent='تعذّر تحميل المحتوى. أغلق القسم وافتحه للمحاولة مرة ثانية.';}
+ };
  await reload();
 }
