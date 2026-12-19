@@ -1,4 +1,14 @@
+const allowedOrigins = new Set(['https://qy-lerneing.vercel.app','https://qy-learning-academy.lemonypiano2.chatgpt.site']);
 module.exports=async function(req,res){
+const origin=req.headers.origin;
+res.setHeader('Vary','Origin');
+if(origin){
+  if(!allowedOrigins.has(origin))return res.status(403).json({ok:false});
+  res.setHeader('Access-Control-Allow-Origin',origin);
+  res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type');
+}
+if(req.method==='OPTIONS')return res.status(204).end();
 res.setHeader('Cache-Control','no-store');
 if(req.method!=='POST')return res.status(405).json({ok:false});
 const token=process.env.TELEGRAM_BOT_TOKEN,chat=process.env.TELEGRAM_CHAT_ID;

@@ -1,0 +1,31 @@
+import {auth,field,pass,feedback,bind,msg,opts,esc,ic,crumb,kicker,loading} from './ui.js';
+import {signIn,has,save,token,logout,filter,rest,http,userInfo} from './service.js';
+import {statusText,simplify,byId} from './data.js';
+async function verify(t,uid){if(!(await rest('qy_admins'+filter(uid)+'&select=user_id',t)).length)throw Error('الحساب لا يملك صلاحية دخول الإدارة.');}
+export async function admin(el){
+ if(has('admin'))return panel(el);
+ el.innerHTML=auth('دخول الإدارة','استخدم حساب الإدارة لمراجعة وثائق الطلاب وطلبات الدورات.',`<form class="stack">${field('بريد الإدارة','email','email','required dir="ltr" autocomplete="username"')}${pass('كلمة المرور')}<button class="btn primary" type="submit">دخول الإدارة</button>${feedback}</form>`,'admin');
+ bind(el.querySelector('form'),async d=>{const a=await signIn(d.get('email'),d.get('password'));await verify(a.access_token,a.user.id);save('admin',a);await panel(el);});
+}
+async function panel(el){
+ el.innerHTML=loading;const t=await token('admin'),u=await userInfo(t);await verify(t,u.id);if(!el.isConnected)return;
+ el.innerHTML=`<section class="container page">${crumb('إدارة القبول')}<div class="row"><div>${kicker('QY MANAGEMENT')}<h1>إدارة القبول</h1></div><div class="actions"><button class="btn outline" id="refresh">تحديث</button><button class="btn outline" id="out">خروج</button></div></div><div class="stats"></div><div class="panel"><h2>طلبات الدورات</h2><div class="toolbar"><label class="search-input">${ic('search')}<input type="search" id="q" placeholder="ابحث بالدورة أو معرف الطالب" aria-label="بحث في الطلبات"></label><label class="field"><select id="state" aria-label="حالة الطلب">${opts([['','كل الحالات'],['pending','قيد المراجعة'],['approved','معتمد'],['rejected','مرفوض']])}</select></label></div>${feedback}<div id="requests"></div></div><dialog id="document" aria-labelledby="doc-label"><div class="row"><h2 id="doc-label">وثيقة الطالب</h2><button class="icon-btn" aria-label="إغلاق">${ic('close')}</button></div><img alt="الوثيقة المحددة"></dialog></section>`;
+ const $=s=>el.querySelector(s),dlg=$('#document'),status=$('[role=status]');let rows=[],url='';
+ function release(){if(url)URL.revokeObjectURL(url);url='';dlg.querySelector('img').removeAttribute('src');}
+ dlg.querySelector('button').onclick=()=>dlg.close();dlg.onclose=release;el.addEventListener('qy-leave',release,{once:true});
+ function draw(){
+ const counts=[['إجمالي الطلبات',rows.length],...['pending','approved','rejected'].map(s=>[statusText(s),rows.filter(r=>r.status===s).length])];
+ $('.stats').innerHTML=counts.map(([n,c])=>`<div><span>${n}</span><strong>${c.toLocaleString('ar')}</strong></div>`).join('');
+ const q=simplify($('#q').value),state=$('#state').value;const list=rows.filter(r=>(!state||r.status===state)&&simplify([r.course,r.user_id,r.payment_provider,byId(r.specialty)?.name].join(' ')).includes(q));
+ $('#requests').innerHTML=list.length?list.map(r=>`<article class="request" data-id="${esc(r.user_id)}"><div class="row"><h3>${esc(r.course)}</h3><span class="pill">${statusText(r.status)}</span></div><p>معرّف الطالب <bdi>${esc(r.user_id)}</bdi></p><p>مزوّد التحويل · ${esc(r.payment_provider||r.payment_method)}</p><div class="actions">${[['receipt','سند التحويل'],['id','الهوية'],['selfie','الصورة الشخصية']].map(([k,label])=>`<button class="btn outline" data-doc="${k}">${label}</button>`).join('')}</div><div class="actions">${[['approved','قبول الطلب'],['rejected','رفض الطلب'],['pending','إعادة للمراجعة']].filter(([k])=>k!==r.status).map(([k,label])=>`<button class="btn ${k==='approved'?'primary':'outline'}" data-status="${k}">${label}</button>`).join('')}</div></article>`).join(''):'<div class="empty"><h3>لا توجد طلبات مطابقة</h3><p>تظهر الطلبات هنا عند إرسال الطلاب طلبات الاشتراك.</p></div>';
+ }
+ async function reload(){rows=await rest('qy_course_requests?select=user_id,course,specialty,status,payment_method,payment_provider,created_at&order=created_at.desc',await token('admin'));if(el.isConnected)draw();}
+ $('#q').oninput=draw;$('#state').onchange=draw;
+ $('#refresh').onclick=()=>reload().catch(e=>msg(status,e.message,true));$('#out').onclick=async()=>{release();await logout('admin');await admin(el);};
+ $('#requests').onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const id=b.closest('[data-id]').dataset.id,row=rows.find(r=>r.user_id===id);const next=b.dataset.status;
+ if(next&&!confirm('هل تريد تنفيذ «'+b.textContent+'» لهذا الطلب؟'))return;
+ b.disabled=true;try{const access=await token('admin');if(b.dataset.doc){const n=b.dataset.doc,path=n==='receipt'?'qy-receipts/'+id+'/receipt.jpg':'qy-identity/'+id+'/'+n+'.jpg';const res=await http('/storage/v1/object/authenticated/'+path,{token:access,raw:true});const blob=await res.blob();if(!el.isConnected)return;release();url=URL.createObjectURL(blob);dlg.querySelector('img').src=url;$('#doc-label').textContent=b.textContent;dlg.showModal();}
+ else if(next){const changed=await rest('qy_course_requests'+filter(id)+'&status=eq.'+encodeURIComponent(row.status),access,'PATCH',{status:next});await reload();msg(status,changed.length?'تم تحديث حالة الطلب.':'تغيّرت الحالة أثناء المراجعة. تم تحميل آخر تحديث.');}}
+ catch(err){msg(status,err.message,true);}finally{b.disabled=false;}};
+ await reload();
+}
