@@ -36,6 +36,17 @@ export async function identifyUpload(file){
  return spec;
 }
 
+export async function publishCourse(rest,access,course){
+ if(!access||!course?.id||course.is_published)throw Error('اختر مسودة دورة أولاً.');
+ if(!tracks.some(t=>t.id===course.specialty&&t.topics.includes(course.title)))throw Error('اسم الدورة لازم يطابق أحد المقررات في دليل التسجيل.');
+ const filter='?id=eq.'+encodeURIComponent(course.id);
+ const rows=await rest('qy_courses'+filter+'&select=id,qy_course_sections(qy_course_lessons(qy_course_files(id)))',access);
+ const hasFile=rows?.[0]?.qy_course_sections?.some(s=>s.qy_course_lessons?.some(l=>l.qy_course_files?.length));
+ if(!hasFile)throw Error('أضف درسًا وفيه ملف قبل نشر الدورة.');
+ const result=await rest('qy_courses'+filter+'&is_published=eq.false',access,'PATCH',{is_published:true});
+ if(result?.length!==1||result[0].is_published!==true)throw Error('تغيّرت حالة الدورة. حدّث الصفحة وتحقق.');
+}
+
 export async function mountContentAdmin(root){
  let course='',section='',lesson='',revision=0,busy=false;
  const ids=()=>({course,section,lesson});
@@ -59,7 +70,7 @@ export async function mountContentAdmin(root){
   if(!root.isConnected||rev!==revision)return;
   const data={course:courses,section:sections,lesson:lessons};
   const groups=[['course','دورة'],...(current.course?[['section','قسم']]:[]),...(current.section?[['lesson','درس']]:[])];
-  root.innerHTML='<h2>إدارة المحتوى التعليمي</h2><p>تُنشأ الدورات كمسودات. لا يغيّر هذا المحرر عنوان دورة موجودة أو حالة نشرها.</p>'+feedback+groups.map(([k,label])=>markup(k,label,data[k],data[k].find(v=>v.id===current[k]))).join('');
+  root.innerHTML='<h2>إدارة المحتوى التعليمي</h2><p>تُنشأ الدورات كمسودات. يمكن نشر مقرر موجود في دليل التسجيل بعد إرفاق ملف درس. لا يتغير اسم مقرر موجود.</p>'+feedback+groups.map(([k,label])=>markup(k,label,data[k],data[k].find(v=>v.id===current[k]))).join('');
   if(current.lesson){
    root.insertAdjacentHTML('beforeend','<form id="lesson-upload" class="panel stack"><h3>إرفاق ملف خاص بالدرس المحدد</h3><label class="field">ملف PDF أو فيديو قصير (حتى ٦ ميغابايت)<input name="material" type="file" accept="application/pdf,video/mp4,video/webm" required></label><button class="btn primary" type="submit">رفع الملف</button>'+feedback+'</form>');
    bind(root.querySelector('#lesson-upload'),async(d,out)=>{
@@ -80,6 +91,19 @@ export async function mountContentAdmin(root){
    });
   }
   const status=root.querySelector('[role=status]');if(message)msg(status,message);
+  const selected=courses.find(r=>r.id===current.course);
+  if(selected && !selected.is_published){
+   root.insertAdjacentHTML('beforeend','<div class="panel"><button class="btn outline" type="button" id="publish-course">نشر الدورة للطلاب المعتمدين</button></div>');
+   const publish=root.querySelector('#publish-course');
+   publish.onclick=async()=>{
+    if(busy||!window.confirm('نشر هذه الدورة يتيح دروسها وملفاتها للطلاب المعتمدين. تريد المتابعة؟'))return;
+    busy=true;publish.disabled=true;
+    try{await publishCourse(rest,await token('admin'),selected);await draw('نُشرت الدورة للطلاب المعتمدين.');}
+    catch(e){msg(status,e.message,true);}
+    finally{busy=false;publish.disabled=false;}
+   };
+  }
+
   root.querySelectorAll('section').forEach((box,i)=>{
    const [kind]=groups[i],id=current[kind],parent=kind==='section'?current.course:kind==='lesson'?current.section:'';
    const picker=box.querySelector('select[name=pick]'),form=box.querySelector('form');
