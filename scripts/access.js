@@ -1,44 +1,11 @@
 import {countries,nationalities,digits} from './data.js';
-import {auth,field,pass,opts,feedback,bind,msg,link,esc} from './ui.js';
+import {auth,guidedEmailField,guideEmail,field,pass,opts,feedback,bind,msg,link,esc} from './ui.js';
 import {authPost,signIn,save,has,http,token,logout,userInfo,partnerCall} from './service.js';
 import {PRODUCTION} from './config.js';
 const emailField=()=>field('البريد الإلكتروني','email','email','dir="ltr" autocomplete="email" required placeholder="name@example.com"');
 export function studentLogin(el){
  el.innerHTML=auth('تسجيل دخول الطالب','أدخل بريدك التعليمي وكلمة المرور للوصول إلى عضويتك ودورتك.',`<form class="stack">${emailField()}${pass('كلمة المرور')}<a class="inline" href="/#recover">نسيت كلمة المرور؟</a><button class="btn primary" type="submit">تسجيل الدخول</button>${feedback}</form><p class="switch">جديد في الأكاديمية؟ <a href="/#register">أنشئ حساب طالب</a></p>`);
  bind(el.querySelector('form'),async d=>{const a=await signIn(d.get('email'),d.get('password'));if(a.user?.app_metadata?.qy_partner_only)throw Error('استخدم بوابة الشركاء للدخول بحساب الشريك.');save('student',a);if(location.pathname==='/'&&location.hash==='#student')window.dispatchEvent(new Event('qy-render'));else location.href='/#student';});
-}
-function guideSignupEmail(form){
- const input=form.elements.email;
- const hint=form.querySelector('#signup-email-help');
- const example='اكتب بريدك كاملاً، مثل name@example.com';
- function update(show){
-  input.setCustomValidity('');
-  const v=input.value;
-  let error='';
-  if(!v)error='أدخل البريد الإلكتروني الذي تستخدمه.';
-  else if(!v.includes('@'))error='أضف علامة @ واسم مزوّد البريد، مثل name@example.com';
-  else if(v.startsWith('@')||v.indexOf('@')!==v.lastIndexOf('@'))error='اكتب اسم البريد ثم علامة @ واحدة، مثل name@example.com';
-  else if(v.endsWith('@'))error='أكمل العنوان بعد علامة @. إذا كنت تستخدم Gmail فاكتب gmail.com';
-  else if(input.validity.typeMismatch)error='راجع كتابة العنوان وأزل أي مسافة داخله، مثل name@example.com';
-  const visible=show&&Boolean(error);
-  input.setAttribute('aria-invalid',String(visible));
-  hint.textContent=visible?error:example;
-  hint.classList.toggle('error',visible);
-  hint.classList.toggle('feedback',visible);
-  if(visible)input.setCustomValidity(error);
- }
- function clean(){
-  // Strip only invisible direction and zero-width marks introduced by clipboard text.
-  const value=input.value.replace(/[\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/gu,'').trim();
-  if(value!==input.value)input.value=value;
-  update(false);
- }
- input.addEventListener('input',event=>{if(!event.isComposing)clean();});
- input.addEventListener('compositionend',clean);
- input.addEventListener('change',clean);
- input.addEventListener('blur',()=>update(Boolean(input.value)));
- input.addEventListener('invalid',()=>update(true));
- form.addEventListener('reset',()=>update(false));
 }
 export async function signup(el,ticket=null){
  let invite=null;
@@ -51,11 +18,11 @@ export async function signup(el,ticket=null){
    }
    if(!el.isConnected)return;
  }
- const referral=invite?`<div class="referral-card"><strong>دعوة إلى الفرع ${invite.side==='right'?'الأيمن':'الأيسر'}</strong><span>الداعي <bdi>${esc(invite.member)}</bdi></span><small>هذه دعوة لشراء دورة. الانضمام إلى برنامج الشركاء اختياري بعد اعتماد الشراء.</small></div>`:'';
+ const referral=invite?`<div class="referral-card"><strong>دعوة إلى الفرع ${invite.side==='right'?'الأيمن':'الأيسر'}</strong><span>الداعي <bdi>${esc(invite.member)}</bdi></span><small>هذه دعوة للتسجيل كطالب. بعد اعتماد شراء الدورة، يمكنك تفعيل حساب الشريك من داخل دورتك.</small></div>`:'';
 
- el.innerHTML=auth('إنشاء حساب طالب','سجّل بياناتك الأساسية، ثم أكمل اختيار الدورة من بوابة الطالب.',`${referral}<form class="stack"><div class="pair">${field('الاسم بالعربية','name_ar','text','autocomplete="name" maxlength="150" required')}${field('الاسم بالإنجليزية','name_en','text','dir="ltr" maxlength="150" required')}<label class="field">الجنسية<select name="nationality" required><option value="">اختر الجنسية</option>${opts(nationalities)}</select></label><label class="field">منطقة الإقامة<select name="country" required><option value="">اختر المنطقة</option>${opts(countries.map(v=>v.slice(0,2)))}</select></label>${field('رقم الهاتف الدولي','phone','tel','dir="ltr" autocomplete="tel" maxlength="32" placeholder="+967…" required')}${field(invite?'رقم عضوية الداعي':'رقم عضوية الداعي (اختياري)','inviter','text','dir="ltr" pattern="QY-[0-9]{6,12}" maxlength="15" placeholder="QY-000000"')}</div>${field('البريد الإلكتروني','email','email','dir="ltr" autocomplete="email" autocapitalize="none" spellcheck="false" inputmode="email" required placeholder="name@example.com" aria-describedby="signup-email-help"')}<small id="signup-email-help" aria-live="polite">اكتب بريدك كاملاً، مثل <bdi>name@example.com</bdi></small><div class="pair">${pass('كلمة المرور','password','new-password','minlength="8"')}${pass('تأكيد كلمة المرور','confirm','new-password')}</div><small>استخدم ٨ أحرف على الأقل.</small><label class="check"><input type="checkbox" required> <span>أوافق على حفظ بيانات العضوية وفق <a href="/#privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>.</span></label><button type="submit" class="btn primary">إنشاء الحساب</button>${feedback}</form><p class="switch">عندك عضوية؟ <a href="/#login">تسجيل الدخول</a></p>`);
+ el.innerHTML=auth('إنشاء حساب طالب','سجّل بياناتك الأساسية، ثم أكمل اختيار الدورة من بوابة الطالب.',`${referral}<form class="stack"><div class="pair">${field('الاسم بالعربية','name_ar','text','autocomplete="name" maxlength="150" required')}${field('الاسم بالإنجليزية','name_en','text','dir="ltr" maxlength="150" required')}<label class="field">الجنسية<select name="nationality" required><option value="">اختر الجنسية</option>${opts(nationalities)}</select></label><label class="field">منطقة الإقامة<select name="country" required><option value="">اختر المنطقة</option>${opts(countries.map(v=>v.slice(0,2)))}</select></label>${field('رقم الهاتف الدولي','phone','tel','dir="ltr" autocomplete="tel" maxlength="32" placeholder="+967…" required')}${field(invite?'رقم عضوية الداعي':'رقم عضوية الداعي (اختياري)','inviter','text','dir="ltr" pattern="QY-[0-9]{6,12}" maxlength="15" placeholder="QY-000000"')}</div>${guidedEmailField()}<div class="pair">${pass('كلمة المرور','password','new-password','minlength="8"')}${pass('تأكيد كلمة المرور','confirm','new-password')}</div><small>استخدم ٨ أحرف على الأقل.</small><label class="check"><input type="checkbox" required> <span>أوافق على حفظ بيانات العضوية وفق <a href="/#privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>.</span></label><button type="submit" class="btn primary">إنشاء الحساب</button>${feedback}</form><p class="switch">عندك عضوية؟ <a href="/#login">تسجيل الدخول</a></p>`);
  const form=el.querySelector('form');
- guideSignupEmail(form);
+ guideEmail(form);
  if(invite){form.elements.inviter.value=invite.member;form.elements.inviter.readOnly=true;}
  form.elements.inviter.oninput=e=>e.target.value=digits(e.target.value).toUpperCase();
  bind(form,async(d,s)=>{if(d.get('password')!==d.get('confirm'))throw Error('كلمتا المرور غير متطابقتين.');const data=Object.fromEntries(['name_ar','name_en','nationality','country','phone','inviter'].map(k=>[k,d.get(k).trim()]));if(!data.name_ar||!data.name_en||!data.phone)throw Error('أكمل الاسم ورقم الهاتف.');if(invite){data.inviter=invite.member;data.qy_invite=ticket;}

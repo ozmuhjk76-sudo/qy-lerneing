@@ -24,3 +24,43 @@ export function auth(title,intro,body,role='student'){
 }
 export const loading='<div class="loading" role="status">جارٍ تحميل حسابك…</div>';
 
+export function guidedEmailField(partner=false){
+ const id=partner?'partner-email-help':'signup-email-help';
+ const label=partner?'بريد حساب الطالب':'البريد الإلكتروني';
+ const hint=partner?'استخدم البريد نفسه الذي سجّلت به في الدورة، مثل name@example.com':'اكتب بريدك كاملاً، مثل name@example.com';
+ return field(label,'email','email','dir="ltr" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" required placeholder="name@example.com" aria-describedby="'+id+'"')+
+  '<small id="'+id+'" data-email-help aria-live="polite">'+hint+'</small>';
+}
+export function guideEmail(form){
+ const input=form.elements.email;
+ const hint=form.querySelector('[data-email-help]');
+ const example=hint.textContent;
+ function update(show){
+  input.setCustomValidity('');
+  const v=input.value;
+  let error='';
+  if(!v)error='أدخل البريد الإلكتروني الذي تستخدمه.';
+  else if(!v.includes('@'))error='أضف علامة @ واسم مزوّد البريد، مثل name@example.com';
+  else if(v.startsWith('@')||v.indexOf('@')!==v.lastIndexOf('@'))error='اكتب اسم البريد ثم علامة @ واحدة، مثل name@example.com';
+  else if(v.endsWith('@'))error='أكمل العنوان بعد علامة @. إذا كنت تستخدم Gmail فاكتب gmail.com';
+  else if(input.validity.typeMismatch)error='راجع كتابة العنوان وأزل أي مسافة داخله، مثل name@example.com';
+  const visible=show&&Boolean(error);
+  input.setAttribute('aria-invalid',String(visible));
+  hint.textContent=visible?error:example;
+  hint.classList.toggle('error',visible);
+  hint.classList.toggle('feedback',visible);
+  if(visible)input.setCustomValidity(error);
+ }
+ function clean(){
+  // Strip only invisible direction and zero-width marks introduced by clipboard text.
+  const value=input.value.replace(/[\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/gu,'').trim();
+  if(value!==input.value)input.value=value;
+  update(false);
+ }
+ input.addEventListener('input',event=>{if(!event.isComposing)clean();});
+ input.addEventListener('compositionend',clean);
+ input.addEventListener('change',clean);
+ input.addEventListener('blur',()=>update(Boolean(input.value)));
+ input.addEventListener('invalid',()=>update(true));
+ form.addEventListener('reset',()=>update(false));
+}
