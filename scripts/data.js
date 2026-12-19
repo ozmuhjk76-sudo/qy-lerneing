@@ -36,3 +36,5 @@ export async function syncCatalog(rest){
   prices.set(row.specialty+':'+row.title,Number(row.price_usd));
  }
 }
+
+export const availableCourses=id=>byId(id).topics.filter(name=>prices.has(id+':'+name));

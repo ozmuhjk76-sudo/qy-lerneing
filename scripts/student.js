@@ -1,6 +1,7 @@
+import {mountStudy} from './study.js';
 import {BASE} from './config.js';
-import {readClassContent,makeCourseFileLink,showClassContent} from './course-content.js';
-import {tracks,byId,countries,localPrice,coursePrice,syncCatalog,statusText,codeOf} from './data.js';
+import {readClassContent,makeCourseFileLink} from './course-content.js';
+import {tracks,byId,countries,localPrice,coursePrice,availableCourses,syncCatalog,statusText,codeOf} from './data.js';
 import {ic,kicker,link,crumb,field,opts,feedback,bind,msg,loading,esc} from './ui.js';
 import {token,member,userInfo,rest,filter,logout,notify,checkJPEG,upload,submitRow,http} from './service.js';
 const file=(label,name)=>field(label,name,'file','accept="image/jpeg,.jpg,.jpeg" required');
@@ -9,7 +10,7 @@ const refreshBtn='<button class="btn outline" id="refresh">تحديث الحال
 let preferred='';export function remember(id){if(byId(id)){preferred=id;try{sessionStorage.setItem('qy-track',id);}catch{}}}
 function defaultTrack(){try{return preferred||sessionStorage.getItem('qy-track')||'AI';}catch{return preferred||'AI';}}
 function identityForm(){return `<section class="panel"><h2>توثيق الهوية</h2><p>أرفق صورتين بصيغة JPG، بحد أقصى ٥ ميغابايت للصورة الواحدة.</p><form class="stack" id="identity"><div class="pair"><label class="field">نوع الهوية<select name="type"><option value="national_id">بطاقة شخصية</option><option value="passport">جواز سفر</option></select></label>${field('رقم الهوية','number','text','minlength="3" maxlength="100" required')}</div>${file('صورة الهوية','id')}${file('صورة شخصية بجانب الهوية','selfie')}<label class="check"><input type="checkbox" required>أوافق على حفظ الوثائق في ملفي الخاص لأغراض المراجعة.</label><button class="btn primary" type="submit">إرسال الوثائق للمراجعة</button>${feedback}</form></section>`;}
-function enrollmentForm(region){return `<section class="panel"><h2>طلب الاشتراك في دورة</h2><p class="note">الأكاديمية في مرحلة الإطلاق التجريبي. <a href="/#trial"><strong>جرّب عيّنات الدروس مجاناً</strong></a>، وتحقق من اكتمال مقررك مع الإدارة قبل أي تحويل.</p><form class="stack" id="enroll-form"><div class="pair"><label class="field">المسار<select name="specialty">${opts(tracks.map(t=>[t.id,t.name]),defaultTrack())}</select></label><label class="field">المقرر<select name="course"></select></label></div><p class="soft">سعر المقرر <b id="usd"></b> · المقابل المحلي الاسترشادي <b id="local"></b></p><div class="pair"><label class="field">طريقة التحويل<select name="method"></select></label><label class="field">البنك أو المزود<select name="provider"></select></label></div><small>هذه الصفحة لا تخصم أي مبلغ. اطلب بيانات التحويل الرسمية والمبلغ النهائي والرسوم من الإدارة حسب بلدك قبل الدفع. دفع رسوم الدورة لا يتطلب الانضمام إلى برنامج الشركاء. رفع السند لا يعني اعتماد الاشتراك.</small>${file('سند التحويل (JPG)','receipt')}<button type="submit" class="btn primary">إرسال طلب الاشتراك</button>${feedback}</form></section>`;}
+function enrollmentForm(region){return `<section class="panel"><h2>طلب الاشتراك في دورة</h2><p class="note"><a href="/#trial"><strong>جرّب عيّنات الدروس مجاناً</strong></a>، واختر من المقررات المنشورة أدناه.</p><form class="stack" id="enroll-form"><div class="pair"><label class="field">المسار<select name="specialty">${opts(tracks.map(t=>[t.id,t.name]),defaultTrack())}</select></label><label class="field">المقرر<select name="course"></select></label></div><p class="soft">سعر المقرر <b id="usd"></b> · المقابل المحلي الاسترشادي <b id="local"></b></p><div class="pair"><label class="field">طريقة التحويل<select name="method"></select></label><label class="field">البنك أو المزود<select name="provider"></select></label></div><small>هذه الصفحة لا تخصم أي مبلغ. اطلب بيانات التحويل الرسمية والمبلغ النهائي والرسوم من الإدارة حسب بلدك قبل الدفع. دفع رسوم الدورة لا يتطلب الانضمام إلى برنامج الشركاء. رفع السند لا يعني اعتماد الاشتراك.</small>${file('سند التحويل (JPG)','receipt')}<button type="submit" class="btn primary">إرسال طلب الاشتراك</button>${feedback}</form></section>`;}
 function providers(region,method){if(method==='binance')return ['Binance'];if(method!=='bank')return ['مزود محلي مرخص'];if(region.startsWith('YE'))return ['بنك اليمن الدولي','بنك التضامن','بنك الكريمي للتمويل الأصغر الإسلامي','بنك اليمن والكويت','بنك سبأ الإسلامي','بنك آخر'];if(region==='SA')return ['مصرف الراجحي','البنك الأهلي السعودي','بنك الرياض','مصرف الإنماء','البنك السعودي الأول','بنك البلاد','بنك آخر'];return ['بنك محلي'];}
 function summary(row){const notes={pending:'طلبك لدى الإدارة. تظهر نتيجة المراجعة هنا.',approved:'اعتمدت الإدارة اشتراكك. يمكنك فتح نافذة الدورة.',rejected:'لم يُقبل طلب الاشتراك. راجع الإدارة بشأن المستندات أو السند.'};return `<section class="panel"><h2>دورتي التعليمية</h2>${pill(row.status)}<h3>${esc(row.course)}</h3><p>${esc(byId(row.specialty)?.name)} · ${esc(notes[row.status])}</p><div class="actions">${row.status==='approved'?link('/#classroom','الدخول إلى الدورة','primary','book'):''}${refreshBtn}</div></section>`;}
 export async function student(el){
@@ -23,13 +24,18 @@ export async function student(el){
  const idForm=el.querySelector('#identity');if(idForm)bind(idForm,async d=>{const access=await token('student');const number=d.get('number').trim();if(number.length<3)throw Error('أدخل رقم الهوية كاملاً.');await Promise.all([checkJPEG(d.get('id')),checkJPEG(d.get('selfie'))]);for(const n of ['id','selfie'])await upload('qy-identity',uid,n+'.jpg',d.get(n),access);await submitRow('qy_identity_requests',uid,{id_type:d.get('type'),id_number:number},access);if(el.isConnected)await student(el);});
  const form=el.querySelector('#enroll-form');if(form){const {specialty,course,method,provider}=form.elements;
  method.innerHTML=opts(region[0].startsWith('YE')?[['bank','تحويل بنكي'],['wallet','محفظة محلية'],['exchange','حوالة صرافة']]:[['bank','تحويل بنكي'],['binance','Binance حيث يتاح']]);
+ form.querySelector('button[type=submit]').disabled=true;
  await syncCatalog(rest);
+ const available=tracks.filter(t=>availableCourses(t.id).length);
+ if(!available.length){form.innerHTML='<p>لا توجد دورات متاحة للتسجيل الآن.</p>';return;}
+ specialty.innerHTML=opts(available.map(t=>[t.id,t.name]),defaultTrack());
+ form.querySelector('button[type=submit]').disabled=false;
  course.onchange=()=>{
   const value=coursePrice(specialty.value,course.value);
   el.querySelector('#usd').textContent=value.toLocaleString('ar')+' دولاراً';
   el.querySelector('#local').textContent=localPrice(region,value);
  };
- specialty.onchange=()=>{course.innerHTML=opts(byId(specialty.value).topics);course.onchange();};method.onchange=()=>provider.innerHTML=opts(providers(region[0],method.value));specialty.onchange();method.onchange();
+ specialty.onchange=()=>{course.innerHTML=opts(availableCourses(specialty.value));course.onchange();};method.onchange=()=>provider.innerHTML=opts(providers(region[0],method.value));specialty.onchange();method.onchange();
  bind(form,async d=>{const access=await token('student');await checkJPEG(d.get('receipt'));await upload('qy-receipts',uid,'receipt.jpg',d.get('receipt'),access);await submitRow('qy_course_requests',uid,{specialty:d.get('specialty'),course:d.get('course'),payment_method:d.get('method'),payment_provider:d.get('provider')},access);if(el.isConnected)await student(el);});}
  try{const sent=await rest('qy_notification_delivery'+f+'&select=event',t);for(const event of (identity?['registration','identity']:['registration']))if(!sent.some(row=>row.event===event))await notify(t,event);}catch{msg(el.querySelector('#notify'),'تعذر تأكيد إشعار الإدارة. يمكنك متابعة حالة حسابك من هنا.');}
 }
@@ -41,7 +47,7 @@ export async function classroom(el){
  const root=el.querySelector('#class-content');
  try {
   const course=await readClassContent(rest,t,row);
-  if(root.isConnected)showClassContent(root,course,async file=>makeCourseFileLink(http,BASE,await token('student'),file),esc);
+  if(root.isConnected)await mountStudy(root,course,async file=>makeCourseFileLink(http,BASE,await token('student'),file),async()=>readClassContent(rest,await token('student'),row));
  } catch {
   if(root.isConnected)root.textContent='تعذّر تحميل مواد الدورة. أعد فتح الصفحة للمحاولة مرة ثانية.';
  }

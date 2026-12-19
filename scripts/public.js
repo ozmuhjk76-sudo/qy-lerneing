@@ -1,5 +1,5 @@
 import {entranceHero,planExplorer,wirePlan} from './partner-view.js';
-import {tracks,byId,findTracks,faqs,countries,localPrice} from './data.js';
+import {tracks,byId,findTracks,faqs,countries,localPrice,availableCourses,coursePrice} from './data.js';
 import {ic,esc,link,kicker,crumb,opts} from './ui.js';
 const slides=[
  ['أكاديمية QY للتعلّم المهني','مهارات اليوم،','فرص الغد.','تعلّم بالعربية في أربعة مسارات مهنية، واختر المهارة التي تريد أن تضيفها إلى عملك.','hero','متعلّمة تعمل على حاسوب محمول في استوديو مضاء بضوء النهار','/#catalog','اكتشف المسارات'],
@@ -10,7 +10,7 @@ function slide(n){
  const [label,title,accent,desc,img,alt,url,cta]=slides[n];
  return `<div class="hero-photo"><img src="/assets/${img}.webp" alt="${alt}" fetchpriority="high"></div><div class="hero-shade"></div><div class="container hero-layer"><div class="hero-copy">${kicker(label)}<h1>${title}<br><em>${accent}</em></h1><p class="hero-desc">${desc}</p><div class="actions">${link(url,cta,'gold','compass')}${link('/#register','إنشاء حساب','light','user')}</div></div><div class="pager" dir="ltr"><small><b>0${n+1}</b> / 03</small>${slides.map((s,i)=>`<button data-slide="${i}" aria-label="الشريحة ${i+1}، ${s[0]}" aria-pressed="${i===n}"><i></i></button>`).join('')}</div></div>`;
 }
-function card(t){return `<a class="track-card" href="/#course-${t.id}"><div class="cover"><img src="/assets/${t.img}.webp" loading="lazy" alt=""><span>${ic(t.icon,18)}</span></div><div class="card-body"><small class="latin" lang="en" dir="ltr">${t.en}</small><h3>${t.name}</h3><p>${t.desc}</p><div class="card-meta"><span>${ic('book',15)} ${t.topics.length.toLocaleString("ar")} مقررات</span><b>تفاصيل المسار</b></div></div></a>`;}
+function card(t){return `<a class="track-card" href="/#course-${t.id}"><div class="cover"><img src="/assets/${t.img}.webp" loading="lazy" alt=""><span>${ic(t.icon,18)}</span></div><div class="card-body"><small class="latin" lang="en" dir="ltr">${t.en}</small><h3>${t.name}</h3><p>${t.desc}</p><div class="card-meta"><span>${ic('book',15)} ${t.topics.length.toLocaleString("ar")} موضوعات</span><b>تفاصيل المسار</b></div></div></a>`;}
 const steps=()=>`<div class="steps">${[['user','أنشئ حسابك','أدخل بياناتك الأساسية واحصل على رقم عضويتك التعليمية.'],['book','اختر دورتك','ارفع وثائق الهوية، ثم اختر التخصص والمقرر وأرسل طلب الاشتراك.'],['check','ادخل إلى الدورة','تابع حالة طلبك من حسابك. تفتح نافذة الدورة بعد اعتماد الإدارة.']].map(([s,t,d])=>`<article><i>${ic(s,24)}</i><div><h3>${t}</h3><p>${d}</p></div></article>`).join('')}</div>`;
 const faq=(n=5)=>`<div class="faqs">${faqs.slice(0,n).map(([q,a])=>`<details><summary>${q}${ic('down',18)}</summary><p>${a}</p></details>`).join('')}</div>`;
 export function home(el){
@@ -23,8 +23,70 @@ export function catalog(el,q){
  function update(){const found=findTracks(input.value);el.querySelector('[role=status]').textContent='المسارات المتاحة ('+found.length.toLocaleString('ar')+')';out.innerHTML=found.length?found.map(card).join(''):'<div class="empty"><h3>لا توجد مسارات مطابقة</h3><button class="btn outline">مسح البحث</button></div>';out.querySelector('button')?.addEventListener('click',()=>{input.value='';update();input.focus();});}
  input.oninput=update;update();
 }
+const syllabus={
+ "AI": {
+  "title": "مدخل الذكاء الاصطناعي",
+  "overview": "حوّل ملاحظات مبعثرة إلى مساعد يجيب من وثائق محددة، ثم اختبره على أسئلة جديدة.",
+  "units": [
+   "كيف تكتب طلباً دقيقاً؟",
+   "ما الذي يتعلّمه المصنّف؟",
+   "تنظيف الأمثلة وفصل الاختبار",
+   "قياس الأخطاء التي تهمك",
+   "إجابة تستند إلى وثيقة",
+   "مشروع مساعد المكتبة"
+  ]
+ },
+ "BA": {
+  "title": "مبادئ الإدارة",
+  "overview": "أدر مشروع توصيل صغيراً من صياغة الهدف إلى مراجعة الأداء واتخاذ قرار التوسّع.",
+  "units": [
+   "من الفكرة إلى خطة أسبوعية",
+   "من يملك القرار؟",
+   "اكتشاف نقطة الاختناق",
+   "اختيار تجربة ضمن الميزانية",
+   "قراءة لوحة المؤشرات",
+   "مشروع اجتماع المراجعة"
+  ]
+ },
+ "GD": {
+  "title": "أساسيات التصميم",
+  "overview": "أنشئ ملصقاً عربياً لفعالية قراءة ثم حوّله إلى نسخة هاتفية قابلة للقراءة والاختبار.",
+  "units": [
+   "الموجز قبل فتح أداة التصميم",
+   "ترتيب النظر والتسلسل البصري",
+   "الشبكة والمحاذاة العربية",
+   "اللون ووضوح الرسالة",
+   "بناء صورة مساندة بالذكاء الاصطناعي",
+   "مشروع ملصق بنسختين"
+  ]
+ },
+ "MK": {
+  "title": "أساسيات التسويق",
+  "overview": "صمّم حملة لورشة تعليمية من فهم الجمهور وكتابة العرض إلى قياس التسجيلات وتحسينها.",
+  "units": [
+   "من تخاطب وما الذي يحتاجه؟",
+   "كتابة عرض قابل للإثبات",
+   "من الرسالة إلى صفحة التسجيل",
+   "اختيار القناة وخطة المحتوى",
+   "حساب التحويل والتكلفة",
+   "مشروع اختبار رسالتين"
+  ]
+ }
+}
+;
+function published(t){
+ const list=availableCourses(t.id);
+ const focus=syllabus[t.id];
+ return list.map(name=>{
+  const included=focus?.title===name;
+  return `<article class="panel qy-public">${kicker('متاح للاشتراك')}<h2>${esc(name)}</h2><b>${coursePrice(t.id,name).toLocaleString('ar')} دولاراً</b>
+    ${included?`<p>${esc(focus.overview)}</p><ol class="syllabus">${focus.units.map((title,i)=>`<li><b>${(i+1).toLocaleString('ar')}</b>${esc(title)}</li>`).join('')}</ol>
+    <p>ست محاضرات قصيرة بعروض مكتوبة وملفات تطبيق. بعد كل محاضرة اختبار من ثلاثة أسئلة. اجتزها جميعاً للحصول على شهادتَي إتمام من الأكاديمية بالعربية والإنجليزية.</p>`:''}
+    </article>`;
+ }).join('');
+}
 export function detail(el,id){const t=byId(id);if(!t)return missing(el);
- el.innerHTML=`<section class="container page">${crumb(t.name,true)}<div class="feature"><div>${kicker('دليل المسارات')}<small class="latin" dir="ltr" lang="en">${t.en}</small><h1>${t.name}</h1><p>${t.desc}</p><p class="tag-line">${ic('book')} ${t.topics.length.toLocaleString("ar")} مقررات · مسار مهني</p>${link('/#enroll?track='+t.id,'اختيار هذا المسار','primary','book')}</div><img src="/assets/${t.img}.webp" alt=""></div><h2 class="subhead">المقررات ضمن هذا المسار</h2><ol class="syllabus">${t.topics.map((s,i)=>`<li><b>${(i+1).toLocaleString('ar')}</b>${esc(s)}</li>`).join('')}</ol><p class="note">نحن في مرحلة الإطلاق التجريبي. <a href="/#trial"><strong>جرّب درساً مجانياً</strong></a> وتأكد من توفر المقرر قبل الاشتراك. تتاح نافذة الدورة في حسابك بعد اعتماد الإدارة.</p></section>`;
+ el.innerHTML=`<section class="container page">${crumb(t.name,true)}<div class="feature"><div>${kicker('دليل المسارات')}<small class="latin" dir="ltr" lang="en">${t.en}</small><h1>${t.name}</h1><p>${t.desc}</p><p class="tag-line">${ic('book')} ${t.topics.length.toLocaleString("ar")} موضوعات · مسار مهني</p>${link('/#enroll?track='+t.id,'اختيار هذا المسار','primary','book')}</div><img src="/assets/${t.img}.webp" alt=""></div>${published(t)}<h2 class="subhead">موضوعات المسار</h2><ol class="syllabus">${t.topics.map((s,i)=>`<li><b>${(i+1).toLocaleString('ar')}</b>${esc(s)}</li>`).join('')}</ol><p class="note"><a href="/#trial"><strong>جرّب درساً مجانياً</strong></a> وتجد المقررات المفتوحة في نموذج الاشتراك. تتاح نافذة الدورة في حسابك بعد اعتماد الإدارة.</p></section>`;
 }
 export function info(el,name){
  if(name==='about'){el.innerHTML=`<section class="container page">${crumb('عن الأكاديمية')}<div class="feature"><div>${kicker('عن الأكاديمية')}<h1>تعلّم قريب من واقع العمل.</h1><p>تجمع أكاديمية QY مسارات مهنية باللغة العربية في الإدارة والتسويق والتصميم والذكاء الاصطناعي. اختر المقرر الذي يخدم هدفك الحالي وتابع طلبك من حسابك.</p>${link('/#catalog','استكشف البرامج','primary','compass')}</div><img src="/assets/hero.webp" alt="متعلّمة في استوديو تصميم"></div></section><div class="start"><section class="container section"><h2>كيف تبدأ في QY؟</h2>${steps()}</section></div>`;return;}

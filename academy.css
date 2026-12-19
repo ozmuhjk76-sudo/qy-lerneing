@@ -42,3 +42,21 @@
 .pilot-test [role=status]{margin:16px 0;color:var(--teal);font-weight:700}
 .pilot-footer{justify-content:space-between}
 @media(max-width:760px){.pilot-lesson{grid-template-columns:1fr}.pilot-select{gap:6px;margin-block:14px}.pilot-select button{font-size:14px;padding:10px;flex:1 1 auto;justify-content:center}.pilot-cover img{height:115px}.pilot-test h3{font-size:17px}.pilot-test [data-option]{padding:10px;font-size:15px}.pilot-entry{font-size:14px;gap:8px}}
+.qy-public{margin-top:28px}.qy-public>p{margin-top:12px}.qy-public>b{color:var(--teal)}
+#class-content,.classdesk>section{min-width:0;overflow-wrap:anywhere;scroll-margin-top:100px}
+.qy-meter{margin:18px 0}.qy-meter>div{display:flex;justify-content:space-between}.qy-meter progress{accent-color:var(--teal);width:100%;height:14px}
+.qy-outline{display:grid;gap:7px;margin:20px 0}
+.qy-outline button{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:12px;text-align:start;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px;font-size:15px}
+.qy-outline button[aria-current=step]{background:var(--teal);color:white}
+.qy-outline button:disabled{color:var(--muted);opacity:1;background:#f4f5f3;cursor:not-allowed}
+.qy-outline b{border-radius:50%;background:var(--mint);color:var(--deep);text-align:center;line-height:30px}
+.qy-unit h3{scroll-margin-top:100px}.qy-unit .resources li{flex-wrap:wrap}.qy-unit .resources li>div:not(:empty){flex:1 1 100%;min-width:0}.qy-unit video{width:100%;border-radius:12px;background:var(--deep)}
+.qy-unit .resources a{text-decoration:underline;font-weight:bold}.qy-part{margin:18px 0}.qy-part h4{color:var(--teal);font-size:1rem;margin:0 0 4px}
+.qy-part:nth-of-type(5),.qy-unit details{background:var(--mint);border-radius:12px;padding:16px}.qy-unit summary{cursor:pointer;font-weight:bold}.qy-unit details p{margin-top:12px}
+.qy-quiz{margin-top:26px;min-width:0}.qy-quiz fieldset{border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0;margin:0}
+.qy-quiz legend{font-weight:bold;padding:0 6px}.qy-quiz label{display:flex;gap:10px;align-items:center;min-height:44px;padding:7px;cursor:pointer}
+.qy-quiz input{flex:none;accent-color:var(--teal);width:18px;height:18px}
+.qy-quiz label:has(:checked){background:var(--mint);border-radius:8px}
+.qy-award{background:var(--deep);padding:20px;color:white;border-radius:18px}.qy-award h3{color:var(--gold)}.qy-award .actions{margin:12px 0}.qy-award small{overflow-wrap:anywhere}
+[data-names] .panel{margin-top:12px}
+@media(max-width:760px){.qy-outline button{padding:9px;gap:8px;font-size:14px}.qy-outline small{font-size:12px}.qy-award .btn{width:100%}}
