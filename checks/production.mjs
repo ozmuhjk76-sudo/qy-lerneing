@@ -31,7 +31,9 @@ async function storage(){
   if(!created)return false;
   const get=await getSignedUrl(client,new GetObjectCommand({...file,ResponseContentType:type,ResponseCacheControl:'private, no-store'}),{expiresIn:300});
   const link=new URL(get);
-  await check('R2_PRIVATE',async()=>[401,403,404].includes((await fetch(link.origin+link.pathname)).status));
+  const unsigned=await fetch(link.origin+link.pathname,{redirect:'manual'});
+  console.log('QY-QA UNSIGNED_STATUS '+unsigned.status);
+  await check('R2_PRIVATE',async()=>[400,401,403,404].includes(unsigned.status)&&!(await unsigned.text()).includes('QY temporary storage verification'));
   await check('R2_RANGE',async()=>{
    const r=await fetch(get,{headers:{Range:'bytes=0-3'}});
    return r.status===206&&(await r.text())==='%PDF';
