@@ -1,3 +1,5 @@
 staging/
 tests/
 PROJECT_STATUS.md
+supabase/
+server/

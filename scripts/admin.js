@@ -1,6 +1,7 @@
 import {mountContentAdmin} from './content-admin.js';
 import {auth,field,pass,feedback,bind,msg,opts,esc,ic,crumb,kicker,loading} from './ui.js';
-import {signIn,has,save,token,logout,filter,rest,http,userInfo} from './service.js';
+import {historyRows,num,pager} from './partner-view.js';
+import {partnerCall,signIn,has,save,token,logout,filter,rest,http,userInfo} from './service.js';
 import {statusText,simplify,byId} from './data.js';
 async function verify(t,uid){if(!(await rest('qy_admins'+filter(uid)+'&select=user_id',t)).length)throw Error('الحساب لا يملك صلاحية دخول الإدارة.');}
 export async function admin(el){
@@ -10,8 +11,20 @@ export async function admin(el){
 }
 async function panel(el){
  el.innerHTML=loading;const t=await token('admin'),u=await userInfo(t);await verify(t,u.id);if(!el.isConnected)return;
- el.innerHTML=`<section class="container page">${crumb('إدارة القبول')}<div class="row"><div>${kicker('QY MANAGEMENT')}<h1>إدارة القبول</h1></div><div class="actions"><button class="btn outline" id="refresh">تحديث</button><button class="btn outline" id="out">خروج</button></div></div><div class="stats"></div><div class="panel"><h2>طلبات الدورات</h2><div class="toolbar"><label class="search-input">${ic('search')}<input type="search" id="q" placeholder="ابحث بالدورة أو معرف الطالب" aria-label="بحث في الطلبات"></label><label class="field"><select id="state" aria-label="حالة الطلب">${opts([['','كل الحالات'],['pending','قيد المراجعة'],['approved','معتمد'],['rejected','مرفوض']])}</select></label></div>${feedback}<div id="requests"></div></div><details class="panel" id="content-panel"><summary>إدارة المحتوى التعليمي</summary><div id="content-admin"></div></details><dialog id="document" aria-labelledby="doc-label"><div class="row"><h2 id="doc-label">وثيقة الطالب</h2><button class="icon-btn" aria-label="إغلاق">${ic('close')}</button></div><img alt="الوثيقة المحددة"></dialog></section>`;
+ el.innerHTML=`<section class="container page">${crumb('إدارة القبول')}<div class="row"><div>${kicker('QY MANAGEMENT')}<h1>إدارة القبول</h1></div><div class="actions"><button class="btn outline" id="refresh">تحديث</button><button class="btn outline" id="out">خروج</button></div></div><div class="stats"></div><div class="panel"><h2>طلبات الدورات</h2><div class="toolbar"><label class="search-input">${ic('search')}<input type="search" id="q" placeholder="ابحث بالدورة أو معرف الطالب" aria-label="بحث في الطلبات"></label><label class="field"><select id="state" aria-label="حالة الطلب">${opts([['','كل الحالات'],['pending','قيد المراجعة'],['approved','معتمد'],['rejected','مرفوض']])}</select></label></div>${feedback}<div id="requests"></div></div><details class="panel admin-network" id="net-report"><summary>عمولات الشركاء</summary><div id="net-totals" aria-live="polite"></div></details><details class="panel" id="content-panel"><summary>إدارة المحتوى التعليمي</summary><div id="content-admin"></div></details><dialog id="document" aria-labelledby="doc-label"><div class="row"><h2 id="doc-label">وثيقة الطالب</h2><button class="icon-btn" aria-label="إغلاق">${ic('close')}</button></div><img alt="الوثيقة المحددة"></dialog></section>`;
  const $=s=>el.querySelector(s),dlg=$('#document'),status=$('[role=status]');let rows=[],url='';
+ let netPage=0,reportSequence=0;
+ async function report(){
+   const root=$('#net-report'),box=$('#net-totals');if(!root.open)return;
+   const seq=++reportSequence;
+   try{
+     const r=await partnerCall('admin_network',{page:netPage},await token('admin'));
+     if(!el.isConnected||seq!==reportSequence)return;
+     box.innerHTML=`<div class="net-stats">${[['الشركاء المفعّلون',r.partners],['دورات معتمدة في الشجرة',r.sales],['صافي العمولات بالريال اليمني',r.earned]].map(([n,v])=>'<article><span>'+n+'</span><strong>'+num(v)+'</strong></article>').join('')}</div>${r.history.length?'<ul class="journal">'+historyRows(r.history)+'</ul>':'<p>لا توجد عمولات محتسبة حتى الآن.</p>'}${pager('admin',netPage,r.eventCount,10)}`;
+   }catch(error){if(seq===reportSequence)box.textContent=error.message;}
+ }
+ $('#net-report').ontoggle=report;
+ $('#net-totals').onclick=e=>{const b=e.target.closest('[data-page="admin"]');if(b){netPage=Number(b.dataset.number);report();}};
  function release(){if(url)URL.revokeObjectURL(url);url='';dlg.querySelector('img').removeAttribute('src');}
  dlg.querySelector('button').onclick=()=>dlg.close();dlg.onclose=release;el.addEventListener('qy-leave',release,{once:true});
  function draw(){
@@ -22,11 +35,11 @@ async function panel(el){
  }
  async function reload(){rows=await rest('qy_course_requests?select=user_id,course,specialty,status,payment_method,payment_provider,created_at&order=created_at.desc',await token('admin'));if(el.isConnected)draw();}
  $('#q').oninput=draw;$('#state').onchange=draw;
- $('#refresh').onclick=()=>reload().catch(e=>msg(status,e.message,true));$('#out').onclick=async()=>{release();await logout('admin');await admin(el);};
+ $('#refresh').onclick=async()=>{try{await reload();await report();}catch(error){msg(status,error.message,true);}};$('#out').onclick=async()=>{release();await logout('admin');await admin(el);};
  $('#requests').onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const id=b.closest('[data-id]').dataset.id,row=rows.find(r=>r.user_id===id);const next=b.dataset.status;
- if(next&&!confirm('هل تريد تنفيذ «'+b.textContent+'» لهذا الطلب؟'))return;
+ if(next&&!confirm(next==='approved'?'هل راجعت سند دفع رسوم الدورة وتؤكد اعتماد الشراء؟ ستُحدَّث مستويات الشركاء المرتبطة تلقائياً.':'هل تريد تنفيذ «'+b.textContent+'» لهذا الطلب؟ ستُسوّى العمولات المرتبطة تلقائياً.'))return;
  b.disabled=true;try{const access=await token('admin');if(b.dataset.doc){const n=b.dataset.doc,path=n==='receipt'?'qy-receipts/'+id+'/receipt.jpg':'qy-identity/'+id+'/'+n+'.jpg';const res=await http('/storage/v1/object/authenticated/'+path,{token:access,raw:true});const blob=await res.blob();if(!el.isConnected)return;release();url=URL.createObjectURL(blob);dlg.querySelector('img').src=url;$('#doc-label').textContent=b.textContent;dlg.showModal();}
- else if(next){const changed=await rest('qy_course_requests'+filter(id)+'&status=eq.'+encodeURIComponent(row.status),access,'PATCH',{status:next});await reload();msg(status,changed.length?'تم تحديث حالة الطلب.':'تغيّرت الحالة أثناء المراجعة. تم تحميل آخر تحديث.');}}
+ else if(next){const changed=await rest('qy_course_requests'+filter(id)+'&status=eq.'+encodeURIComponent(row.status),access,'PATCH',{status:next});await reload();await report();msg(status,changed.length?'تم تحديث حالة الطلب.':'تغيّرت الحالة أثناء المراجعة. تم تحميل آخر تحديث.');}}
  catch(err){msg(status,err.message,true);}finally{b.disabled=false;}};
  let contentLoaded=false;
  $('#content-panel').ontoggle=async()=>{

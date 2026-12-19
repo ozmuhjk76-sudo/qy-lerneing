@@ -1,16 +1,33 @@
 import {countries,nationalities,digits} from './data.js';
-import {auth,field,pass,opts,feedback,bind,msg,link} from './ui.js';
-import {authPost,signIn,save,has,http,token,logout,userInfo} from './service.js';
+import {auth,field,pass,opts,feedback,bind,msg,link,esc} from './ui.js';
+import {authPost,signIn,save,has,http,token,logout,userInfo,partnerCall} from './service.js';
 import {PRODUCTION} from './config.js';
 const emailField=()=>field('البريد الإلكتروني','email','email','dir="ltr" autocomplete="email" required placeholder="name@example.com"');
 export function studentLogin(el){
  el.innerHTML=auth('تسجيل دخول الطالب','أدخل بريدك التعليمي وكلمة المرور للوصول إلى عضويتك ودورتك.',`<form class="stack">${emailField()}${pass('كلمة المرور')}<a class="inline" href="/#recover">نسيت كلمة المرور؟</a><button class="btn primary" type="submit">تسجيل الدخول</button>${feedback}</form><p class="switch">جديد في الأكاديمية؟ <a href="/#register">أنشئ حساب طالب</a></p>`);
  bind(el.querySelector('form'),async d=>{const a=await signIn(d.get('email'),d.get('password'));if(a.user?.app_metadata?.qy_partner_only)throw Error('استخدم بوابة الشركاء للدخول بحساب الشريك.');save('student',a);if(location.pathname==='/'&&location.hash==='#student')window.dispatchEvent(new Event('qy-render'));else location.href='/#student';});
 }
-export function signup(el){
- el.innerHTML=auth('إنشاء حساب طالب','سجّل بياناتك الأساسية، ثم أكمل اختيار الدورة من بوابة الطالب.',`<form class="stack"><div class="pair">${field('الاسم بالعربية','name_ar','text','autocomplete="name" maxlength="150" required')}${field('الاسم بالإنجليزية','name_en','text','dir="ltr" maxlength="150" required')}<label class="field">الجنسية<select name="nationality" required><option value="">اختر الجنسية</option>${opts(nationalities)}</select></label><label class="field">منطقة الإقامة<select name="country" required><option value="">اختر المنطقة</option>${opts(countries.map(v=>v.slice(0,2)))}</select></label>${field('رقم الهاتف الدولي','phone','tel','dir="ltr" autocomplete="tel" maxlength="32" placeholder="+967…" required')}${field('رقم عضوية الداعي (اختياري)','inviter','text','dir="ltr" pattern="QY-[0-9]{6,12}" maxlength="15" placeholder="QY-000000"')}</div>${emailField()}<div class="pair">${pass('كلمة المرور','password','new-password','minlength="8"')}${pass('تأكيد كلمة المرور','confirm','new-password')}</div><small>استخدم ٨ أحرف على الأقل.</small><label class="check"><input type="checkbox" required> <span>أوافق على حفظ بيانات العضوية وفق <a href="/#privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>.</span></label><button type="submit" class="btn primary">إنشاء الحساب</button>${feedback}</form><p class="switch">عندك عضوية؟ <a href="/#login">تسجيل الدخول</a></p>`);
- const form=el.querySelector('form');form.elements.inviter.oninput=e=>e.target.value=digits(e.target.value).toUpperCase();
- bind(form,async(d,s)=>{if(d.get('password')!==d.get('confirm'))throw Error('كلمتا المرور غير متطابقتين.');const data=Object.fromEntries(['name_ar','name_en','nationality','country','phone','inviter'].map(k=>[k,d.get(k).trim()]));if(!data.name_ar||!data.name_en||!data.phone)throw Error('أكمل الاسم ورقم الهاتف.');const a=await authPost('signup?redirect_to='+encodeURIComponent(PRODUCTION+'/'),{email:d.get('email').trim().toLowerCase(),password:d.get('password'),data});form.reset();if(a.access_token){save('student',a);location.href='/#student';}else msg(s,'تحقّق من بريدك لإكمال التسجيل، ثم سجّل الدخول.');});
+export async function signup(el,ticket=null){
+ let invite=null;
+ if(ticket!==null){
+   try{invite=await partnerCall('invite',{ticket});}
+   catch(error){
+     if(error.status!==404)throw error;
+     el.innerHTML=auth('رابط الدعوة غير متاح','حُجز هذا المقعد أو جُدّد رابطه. يمكنك طلب رابط فرع جديد من الداعي، أو التسجيل في الدورة كطالب.',link('/#register','التسجيل كطالب'));
+     return;
+   }
+   if(!el.isConnected)return;
+ }
+ const referral=invite?`<div class="referral-card"><strong>دعوة إلى الفرع ${invite.side==='right'?'الأيمن':'الأيسر'}</strong><span>الداعي <bdi>${esc(invite.member)}</bdi></span><small>هذه دعوة لشراء دورة. الانضمام إلى برنامج الشركاء اختياري بعد اعتماد الشراء.</small></div>`:'';
+
+ el.innerHTML=auth('إنشاء حساب طالب','سجّل بياناتك الأساسية، ثم أكمل اختيار الدورة من بوابة الطالب.',`${referral}<form class="stack"><div class="pair">${field('الاسم بالعربية','name_ar','text','autocomplete="name" maxlength="150" required')}${field('الاسم بالإنجليزية','name_en','text','dir="ltr" maxlength="150" required')}<label class="field">الجنسية<select name="nationality" required><option value="">اختر الجنسية</option>${opts(nationalities)}</select></label><label class="field">منطقة الإقامة<select name="country" required><option value="">اختر المنطقة</option>${opts(countries.map(v=>v.slice(0,2)))}</select></label>${field('رقم الهاتف الدولي','phone','tel','dir="ltr" autocomplete="tel" maxlength="32" placeholder="+967…" required')}${field(invite?'رقم عضوية الداعي':'رقم عضوية الداعي (اختياري)','inviter','text','dir="ltr" pattern="QY-[0-9]{6,12}" maxlength="15" placeholder="QY-000000"')}</div>${emailField()}<div class="pair">${pass('كلمة المرور','password','new-password','minlength="8"')}${pass('تأكيد كلمة المرور','confirm','new-password')}</div><small>استخدم ٨ أحرف على الأقل.</small><label class="check"><input type="checkbox" required> <span>أوافق على حفظ بيانات العضوية وفق <a href="/#privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>.</span></label><button type="submit" class="btn primary">إنشاء الحساب</button>${feedback}</form><p class="switch">عندك عضوية؟ <a href="/#login">تسجيل الدخول</a></p>`);
+ const form=el.querySelector('form');
+ if(invite){form.elements.inviter.value=invite.member;form.elements.inviter.readOnly=true;}
+ form.elements.inviter.oninput=e=>e.target.value=digits(e.target.value).toUpperCase();
+ bind(form,async(d,s)=>{if(d.get('password')!==d.get('confirm'))throw Error('كلمتا المرور غير متطابقتين.');const data=Object.fromEntries(['name_ar','name_en','nationality','country','phone','inviter'].map(k=>[k,d.get(k).trim()]));if(!data.name_ar||!data.name_en||!data.phone)throw Error('أكمل الاسم ورقم الهاتف.');if(invite){data.inviter=invite.member;data.qy_invite=ticket;}
+ let a;
+ try{a=await authPost('signup?redirect_to='+encodeURIComponent(PRODUCTION+'/'),{email:d.get('email').trim().toLowerCase(),password:d.get('password'),data});}
+ catch(error){if(invite)await partnerCall('invite',{ticket});throw error;}form.reset();if(a.access_token){save('student',a);location.href='/#student';}else msg(s,'تحقّق من بريدك لإكمال التسجيل، ثم سجّل الدخول.');});
 }
 export function recover(el){
  el.innerHTML=auth('استعادة كلمة المرور','أدخل بريدك التعليمي لاستلام رسالة الاستعادة.',`<form class="stack" id="recover">${emailField()}<button type="submit" class="btn primary">إرسال رسالة الاستعادة</button>${feedback}</form><form class="stack spaced" id="verify" hidden>${field('رمز الاستعادة إذا ورد في الرسالة','otp','text','dir="ltr" inputmode="numeric" autocomplete="one-time-code" required')}<button type="submit" class="btn outline">تحقّق من الرمز</button>${feedback}</form><p class="switch"><a href="/#login">العودة لتسجيل الدخول</a></p>`);
