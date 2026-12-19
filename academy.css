@@ -19,3 +19,26 @@
  .hero-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0b3033 0%,rgba(11,48,51,.76) 9%,transparent 38%)}
  .hero-shade{display:none}.hero h1 br{display:block}.hero h1 em{margin-inline-start:0}.hero h1{line-height:1.24}
 }
+
+.pilot-entry{display:flex;align-items:center;justify-content:center;gap:12px;padding:15px 20px;background:var(--mint);color:var(--teal);font-weight:700;border-bottom:1px solid var(--line);text-align:center}
+.pilot-entry:hover{text-decoration:underline}
+.pilot{max-width:1080px;padding-bottom:44px}
+.pilot h1{font-size:clamp(2rem,4vw,3rem)}
+.pilot-select,.pilot-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-block:24px}
+.pilot-select button,.pilot-test [data-option]{display:flex;align-items:center;gap:10px;border:1px solid var(--line);padding:11px 16px;border-radius:12px;background:white;text-align:start}
+.pilot-select button[aria-pressed=true]{background:var(--deep);color:#fff}
+.pilot-lesson{background:white;display:grid;grid-template-columns:0.9fr 1.1fr;border-radius:22px;overflow:hidden;border:1px solid var(--line)}
+.pilot-cover{background:var(--deep);color:white}
+.pilot-cover img{width:100%;height:clamp(148px,15vw,212px);object-fit:cover}
+.pilot-cover>div,.pilot-test{padding:clamp(20px,3vw,38px)}
+.pilot-cover h2{font-size:clamp(1.45rem,2.4vw,1.95rem);color:var(--gold)}
+.pilot-cover p{margin:12px 0 22px}
+.pilot-test .row{margin-bottom:14px}
+.pilot-test [data-option]{width:100%;margin-top:12px;line-height:1.65}
+.pilot-test [data-option] span{border-radius:50%;background:var(--mint);width:30px;height:30px;text-align:center;flex:none}
+.pilot-test [data-option]:hover,.pilot-select button:hover{border-color:var(--teal)}
+.pilot-test [aria-pressed=true]{border-color:#ad6910;background:#fffaec}
+.pilot-test [data-option].right{background:#edf9f0;border-color:#23744e}
+.pilot-test [role=status]{margin:16px 0;color:var(--teal);font-weight:700}
+.pilot-footer{justify-content:space-between}
+@media(max-width:760px){.pilot-lesson{grid-template-columns:1fr}.pilot-select{gap:6px;margin-block:14px}.pilot-select button{font-size:14px;padding:10px;flex:1 1 auto;justify-content:center}.pilot-cover img{height:115px}.pilot-test h3{font-size:17px}.pilot-test [data-option]{padding:10px;font-size:15px}.pilot-entry{font-size:14px;gap:8px}}

@@ -25,8 +25,32 @@ export async function partner(el){
  form.elements.member.oninput=e=>e.target.value=digits(e.target.value).toUpperCase();
  bind(form,async d=>{const a=await partnerCall('login',{member:digits(d.get('member')).toUpperCase(),password:d.get('password')});if(!a.session)throw Error('تعذر فتح جلسة مكتب الشريك.');save('partner',a.session);await office();});
  show.onclick=()=>{const wrap=$('#activation');wrap.hidden=!wrap.hidden;show.setAttribute('aria-expanded',String(!wrap.hidden));if(!wrap.hidden)send.elements.email.focus();};
- bind(send,async(d,s)=>{const address=d.get('email').trim().toLowerCase();await authPost('otp',{email:address,create_user:false});email=address;activate.hidden=false;msg(s,'افتح أحدث رسالة وأدخل رمزها أدناه.');activate.elements.otp.focus();});
- send.elements.email.oninput=()=>{email='';activate.hidden=true;};
- bind(activate,async d=>{if(!email)throw Error('اطلب رمزاً لبريدك التعليمي أولاً.');const a=await partnerCall('activate',{email,otp:digits(d.get('otp')),password:d.get('password')});activate.reset();send.reset();$('#activation').hidden=true;show.hidden=true;$('#hint').textContent='تم تفعيل الحساب. أدخل كلمة مرور الشريك للدخول.';form.elements.member.value=a.member;form.elements.password.focus();});
+ const resend=send.querySelector('button[type=submit]');
+ let nextRequest=0,clock;
+ function showWait(){
+  const remaining=Math.ceil((nextRequest-Date.now())/1000);
+  resend.disabled=remaining>0;
+  resend.textContent=remaining>0?'إعادة الإرسال بعد '+remaining.toLocaleString('ar')+' ث':email?'إعادة إرسال الرمز':'إرسال رمز التفعيل';
+  if(remaining<=0||!el.isConnected)clearInterval(clock);
+ }
+ el.addEventListener('qy-leave',()=>clearInterval(clock),{once:true});
+ bind(send,async(d,s)=>{
+  if(Date.now()<nextRequest){msg(s,'انتظر قليلاً ثم اطلب رمزاً جديداً.');return;}
+  const address=d.get('email').trim().toLowerCase();
+  const input=send.elements.email;
+  const wasReadOnly=input.readOnly;
+  input.readOnly=true;
+  try{await authPost('otp',{email:address,create_user:false});}
+  finally{input.readOnly=wasReadOnly;}
+  if(!el.isConnected||input.value.trim().toLowerCase()!==address)return;
+  email=address;activate.hidden=false;activate.elements.otp.value='';
+  msg(s,'قُبل طلب الإرسال. أدخل أرقام أحدث رسالة فقط. إذا تأخرت، راجع البريد غير المرغوب قبل طلب رمز آخر. لا تشارك الرمز مع أي شخص.');
+  activate.elements.otp.focus();
+  nextRequest=Date.now()+60000;
+  clearInterval(clock);clock=setInterval(showWait,1000);
+  setTimeout(()=>{if(el.isConnected)showWait();},0);
+ });
+ send.elements.email.oninput=()=>{email='';activate.hidden=true;activate.reset();msg(send.querySelector('[role=status]'),'');showWait();};
+ bind(activate,async d=>{if(!email)throw Error('اطلب رمزاً لبريدك التعليمي أولاً.');const otp=digits(d.get('otp')).replace(/\s+/g,'');if(!/^[0-9]{6,12}$/.test(otp))throw Error('اكتب الرمز الرقمي كما وصلك في آخر رسالة.');const a=await partnerCall('activate',{email,otp,password:d.get('password')});clearInterval(clock);activate.reset();send.reset();$('#activation').hidden=true;show.hidden=true;$('#hint').textContent='تم تفعيل الحساب. أدخل كلمة مرور الشريك للدخول.';form.elements.member.value=a.member;form.elements.password.focus();});
  if(has('student'))try{const t=await token('student'),[state,u]=await Promise.all([partnerCall('eligibility',{},t),userInfo(t)]);if(!el.isConnected||!$('#hint'))return;if(state.member)form.elements.member.value=state.member;if(state.activated||!state.eligible){show.hidden=true;$('#hint').textContent=state.activated?'عضويتك مفعّلة. ادخل بكلمة مرور الشريك.':'يُتاح التفعيل بعد اعتماد اشتراكك في دورة.';}else send.elements.email.value=u.email||'';}catch{}
 }
