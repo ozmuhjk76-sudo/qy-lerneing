@@ -3,7 +3,7 @@ import {esc,field,bind,msg,feedback} from './ui.js';
 import {num} from './partner-view.js';
 
 const states={pending:'قيد المراجعة',approved:'معتمد بانتظار التحويل',paid:'تم توثيق التحويل',rejected:'مرفوض'};
-const events={'withdrawal.approved':'اعتماد سحب','withdrawal.rejected':'رفض سحب','withdrawal.paid':'توثيق تحويل','qy_course_requests.UPDATE':'مراجعة شراء','qy_courses':'الدورات','qy_course_sections':'الأقسام','qy_course_lessons':'الدروس','qy_course_files':'ملفات الدروس'};
+const events={'billing.read':'عرض فاتورة','billing.complete':'استكمال بيانات فاتورة','billing.amount':'توثيق رسوم سابقة','billing.route':'تعديل تعليمات التحويل','withdrawal.approved':'اعتماد سحب','withdrawal.rejected':'رفض سحب','withdrawal.paid':'توثيق تحويل','qy_course_requests.UPDATE':'مراجعة شراء','qy_courses':'الدورات','qy_course_sections':'الأقسام','qy_course_lessons':'الدروس','qy_course_files':'ملفات الدروس'};
 const day=value=>new Date(value).toLocaleString('ar-YE',{timeZone:'Asia/Aden',dateStyle:'medium',timeStyle:'short'});
 const cash=value=>num(value)+' ر.ي';
 async function request(role,operation,payload){

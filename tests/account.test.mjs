@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const notify=require('../api/registration-notify.js');
 const site='https://qy-learning-academy.lemonypiano2.chatgpt.site',old='https://qy-lerneing.vercel.app';
-assert.equal(tracks.length,4);assert.equal(tracks.flatMap(t=>t.topics).length,32);
+assert.equal(tracks.length,6);assert.equal(tracks.flatMap(t=>t.topics).length,48);
 assert.deepEqual(findTracks('هندسه الاوامر').map(t=>t.id),['AI']);assert.deepEqual(findTracks('إدارة المشاريع').map(t=>t.id),['BA']);
 assert.deepEqual(findTracks('غير موجود'),[]);assert.notEqual(localPrice(countries[0]),localPrice(countries[1]));
 await checkJPEG(new Blob([new Uint8Array([255,216,255,224])],{type:'image/jpeg'}));await assert.rejects(()=>checkJPEG(new Blob(['invalid'],{type:'image/jpeg'})));
