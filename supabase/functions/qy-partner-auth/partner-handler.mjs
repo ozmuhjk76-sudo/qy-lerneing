@@ -1,5 +1,6 @@
 const origins=new Set(['https://qy-lerneing.vercel.app','https://qy-learning-academy.lemonypiano2.chatgpt.site']);
-const codeOf=n=>'QY-'+String(n).padStart(6,'0');
+const codeOf=n=>'qy'+String(n).padStart(4,'0');
+const normalize=value=>String(value||'').trim().toLowerCase().replace(/^qy-/,'qy');
 const alias=uid=>'partner-'+uid+'@qy-network.invalid';
 const ticketPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const pageNumber=n=>Number.isSafeInteger(n)&&n>=0&&n<=10000?n:0;
@@ -47,11 +48,11 @@ export function makeHandler(makeClients){
      const renewed=await rpc(admin,'qy_renew_branch',{p_owner:l.user_id,p_ticket:b.ticket});
      return renewed?out({ok:true}):out({error:'تغيّرت حالة المقعد. افتح شجرتك لعرض آخر تحديث.'},409);
     }
-    const focus=b.focus==null?null:String(b.focus);
-    if(focus!==null&&!/^QY-[0-9]{6,12}$/.test(focus))return out({error:'عضوية غير صالحة.'},400);
+    const focus=b.focus==null?null:normalize(b.focus);
+    if(focus!==null&&!/^qy[0-9]{4,12}$/.test(focus))return out({error:'عضوية غير صالحة.'},400);
     const code=codeOf(m.member_no),page=pageNumber(b.page),perPage=15;
     const [network,direct]=await Promise.all([
-     rpc(admin,'qy_network_office',{p_owner:l.user_id,p_focus:focus===null?null:Number(focus.slice(3)),p_page:pageNumber(b.historyPage)}),
+     rpc(admin,'qy_network_office',{p_owner:l.user_id,p_focus:focus===null?null:Number(focus.slice(2)),p_page:pageNumber(b.historyPage)}),
      admin.from('qy_members').select('member_no',{count:'exact'}).eq('inviter_code',code).order('member_no',{ascending:true}).range(page*perPage,(page+1)*perPage-1)
     ]);
     if(!network)return out({error:'هذا الفرع غير متاح في شجرتك.'},404);
@@ -68,11 +69,11 @@ export function makeHandler(makeClients){
     const {error:writeError}=await admin.from('qy_partner_credentials').insert({user_id:uid,partner_auth_id:created.user.id});if(writeError){await admin.auth.admin.deleteUser(created.user.id);return out({error:'تعذّر ربط العضوية.'},500);}
     return out({ok:true,member:codeOf(m.member_no)});
    }
-   const code=String(b.member||'').trim().toUpperCase();if(!/^QY-[0-9]{6,12}$/.test(code))return out(invalid,401);
-   const m=await single(admin.from('qy_members').select('user_id').eq('member_no',Number(code.slice(3))));const uid=m?.user_id||'00000000-0000-0000-0000-000000000000';
+   const code=normalize(b.member);if(!/^qy[0-9]{4,12}$/.test(code))return out(invalid,401);
+   const m=await single(admin.from('qy_members').select('user_id').eq('member_no',Number(code.slice(2))));const uid=m?.user_id||'00000000-0000-0000-0000-000000000000';
    const {data,error}=await client.auth.signInWithPassword({email:alias(uid),password});if(error||!m||!data?.session||!data.user?.app_metadata?.qy_partner_only)return out(invalid,401);
    const [l,a]=await Promise.all([linked(admin,uid),approved(admin,uid)]);if(!l||l.partner_auth_id!==data.user.id)return out(invalid,401);if(!a)return out(ineligible,403);
-   const {access_token,refresh_token,expires_at,expires_in}=data.session;return out({ok:true,member:codeOf(Number(code.slice(3))),session:{access_token,refresh_token,expires_at,expires_in}});
+   const {access_token,refresh_token,expires_at,expires_in}=data.session;return out({ok:true,member:codeOf(Number(code.slice(2))),session:{access_token,refresh_token,expires_at,expires_in}});
   }catch{return out({error:'تعذر إتمام الطلب. أعد المحاولة.'},500);}
  };
 }

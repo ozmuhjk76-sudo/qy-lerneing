@@ -11,7 +11,7 @@ test('all configured origins, local regions, providers and new tracks',()=>{
  assert.ok(!form.includes('<tag>'));
 });
 test('invoice contains all fields, no assumed amount, escapes identity and provider',()=>{
- const result=invoiceSheet({serial:3,member:'QY-000001',country:'YE',provider:'<tag>',full_name:'<tag>',status:'pending',issued:'2026-12-21',ordered:'2026-12-20',inviter:'QY-000002'});
+ const result=invoiceSheet({serial:3,member:'qy0001',country:'YE',provider:'<tag>',full_name:'<tag>',status:'pending',issued:'2026-12-21',ordered:'2026-12-20',inviter:'qy0002'});
  for (const label of ['الاسم','تاريخ الميلاد','الدولة','رقم العضوية','رقم عضوية الداعي','اسم عضوية الداعي','رقم الهاتف','نوع الهوية','رقم الهوية','QY-INV-000003','بانتظار توثيق المبلغ','لم يُوثّق الارتباط بعد'])assert.ok(result.includes(label),label);
  assert.ok(!result.includes('<tag>')&&!result.includes('50 USD'));
 });

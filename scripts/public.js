@@ -25,11 +25,16 @@ const inspiration=[
  'خذ دقيقة لتدوّن ما أنجزته. الخطوات الصغيرة تستحق أن تُرى.'
 ];
 export function home(el){
- el.innerHTML=`<section class="hero" aria-label="مسارات الأكاديمية المميزة">${slide(0)}</section><div class="qy-inspire"><div class="container"><strong aria-live="polite"></strong><button type="button">رسالة أخرى ${ic("chev",15)}</button></div></div><a href="/#trial" class="pilot-entry">${ic("book",19)} جرّب درساً مجانياً في الإدارة أو الذكاء الاصطناعي ${ic("chev",16)}</a><section class="container section"><div class="row"><div>${kicker('دليل البرامج')}<h2>اكتشف مسارك المهني</h2></div>${link('/#catalog','جميع المسارات','outline','grid')}</div><div class="tracks">${tracks.map(card).join('')}</div></section><section class="start"><div class="container section">${kicker('دليل التسجيل')}<h2>من التسجيل إلى أول دورة</h2>${steps()}</div></section><section class="container section home-faq"><div>${kicker('مركز المساعدة')}<h2>أسئلة قبل أن تبدأ</h2>${link('/#help','كل الأسئلة','text-link')}</div>${faq(3)}</section>`;
+ el.innerHTML=`<section class="hero" aria-label="مسارات الأكاديمية المميزة">${slide(0)}</section><aside class="qy-inspire" role="status"><span aria-hidden="true">✦</span><strong></strong><button type="button" aria-label="إغلاق الرسالة">${ic("close",18)}</button></aside><a href="/#trial" class="pilot-entry">${ic("book",19)} جرّب درساً مجانياً في الإدارة أو الذكاء الاصطناعي ${ic("chev",16)}</a><section class="container section"><div class="row"><div>${kicker('دليل البرامج')}<h2>اكتشف مسارك المهني</h2></div>${link('/#catalog','جميع المسارات','outline','grid')}</div><div class="tracks">${tracks.map(card).join('')}</div></section><section class="start"><div class="container section">${kicker('دليل التسجيل')}<h2>من التسجيل إلى أول دورة</h2>${steps()}</div></section><section class="container section home-faq"><div>${kicker('مركز المساعدة')}<h2>أسئلة قبل أن تبدأ</h2>${link('/#help','كل الأسئلة','text-link')}</div>${faq(3)}</section>`;
  let index=0;
  try{index=Number(localStorage.getItem('qy-message'))||0;}catch{}
- const another=()=>{el.querySelector('.qy-inspire strong').textContent=inspiration[index]||inspiration[0];index=(index+1)%inspiration.length;try{localStorage.setItem('qy-message',String(index));}catch{}};
- el.querySelector('.qy-inspire button').onclick=another;another();
+ const pop=el.querySelector('.qy-inspire');
+ pop.querySelector('strong').textContent=inspiration[index]||inspiration[0];
+ try{localStorage.setItem('qy-message',String((index+1)%inspiration.length));}catch{}
+ const close=()=>{clearTimeout(timer);pop.remove();};
+ const timer=setTimeout(close,5000);
+ pop.querySelector('button').onclick=close;
+ el.addEventListener('qy-leave',close,{once:true});
  const hero=el.querySelector('.hero');hero.onclick=e=>{const b=e.target.closest('[data-slide]');if(!b)return;const n=Number(b.dataset.slide);hero.innerHTML=slide(n);hero.querySelector(`[data-slide="${n}"]`).focus({preventScroll:true});};
 }
 export function catalog(el,q){

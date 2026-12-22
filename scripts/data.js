@@ -12,7 +12,7 @@ export const countries=[['YE-N','اليمن – الشمال','YER',500],['YE-S'
 export const localPrice=(r,usd=50)=>(r[3]*usd).toLocaleString('ar')+' '+r[2];
 export const nationalities=['يمني','سعودي','إماراتي','مصري','عماني','كويتي','قطري','بحريني','أردني','سوداني','عراقي','سوري','أخرى'];
 export const statusText=s=>({pending:'قيد المراجعة',approved:'معتمد',rejected:'مرفوض'}[s]||'لم يُقدَّم');
-export const codeOf=n=>'QY-'+String(n).padStart(6,'0');
+export const codeOf=n=>'qy'+String(n).padStart(4,'0');
 export const digits=s=>String(s||'').trim().replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
 export const simplify=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').trim();
 export function findTracks(q){const words=simplify(q).split(/\s+/).filter(Boolean);return tracks.filter(t=>{const all=simplify([t.name,t.en,...t.topics].join(' '));return words.every(w=>all.includes(w));});}

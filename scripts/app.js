@@ -25,10 +25,11 @@ async function render(focus=false){
  let route=raw||({admin:'admin',partner:'partner'}[location.pathname.split('/')[1]]||'home');
  const openActivation=route==='activate'&&location.pathname.split('/')[1]==='partner';
  if(openActivation)route='partner';
+ if(route==='teams'&&location.pathname.split('/')[1]==='admin')route='admin';
  route=({dashboard:'student',courses:'classroom',network:'opportunity'}[route]||route);const track=route.startsWith('course-')?byId(route.slice(7)):null;
  if(route==='enroll'){remember(q.get('track'));route=has('student')?'student':'register';}
  if(route==='login'&&has('student'))route='student';if(['student','classroom'].includes(route)&&!has('student'))route='login';
- document.title=(track?.name||labels[route]||'الأكاديمية')+' | أكاديمية QY';
+ document.title=(location.hash==='#teams'?'إدارة الشركاء':track?.name||labels[route]||'الأكاديمية')+' | أكاديمية QY';
  nav.querySelectorAll('a').forEach(a=>{if(a.hash==='#'+(track?'catalog':route))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  main.firstElementChild?.dispatchEvent(new Event('qy-leave'));const el=document.createElement('div');main.replaceChildren(el);window.scrollTo(0,0);if(focus)main.focus({preventScroll:true});
  try{

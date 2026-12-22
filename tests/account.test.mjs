@@ -10,7 +10,7 @@ assert.equal(tracks.length,6);assert.equal(tracks.flatMap(t=>t.topics).length,48
 assert.deepEqual(findTracks('هندسه الاوامر').map(t=>t.id),['AI']);assert.deepEqual(findTracks('إدارة المشاريع').map(t=>t.id),['BA']);
 assert.deepEqual(findTracks('غير موجود'),[]);assert.notEqual(localPrice(countries[0]),localPrice(countries[1]));
 await checkJPEG(new Blob([new Uint8Array([255,216,255,224])],{type:'image/jpeg'}));await assert.rejects(()=>checkJPEG(new Blob(['invalid'],{type:'image/jpeg'})));
-const base={'qy_members':[{user_id:'student-1',member_no:7},{user_id:'invitee',member_no:12,inviter_code:'QY-000007'}],'qy_course_requests':[{user_id:'student-1',status:'approved'}],'qy_partner_credentials':[]};
+const base={'qy_members':[{user_id:'student-1',member_no:7},{user_id:'invitee',member_no:12,inviter_code:'qy0007'}],'qy_course_requests':[{user_id:'student-1',status:'approved'}],'qy_partner_credentials':[]};
 let creating=0;
 class Query{
   constructor(name){this.name=name;this.filters=[];this.fields='*';}
@@ -25,7 +25,7 @@ class Query{
 const clients={admin:{from:name=>new Query(name),auth:{getUser:async token=>({data:{user:token==='student-token'?{id:'student-1'}:token==='partner-token'?{id:'partner-1',app_metadata:{qy_partner_only:true}}:null}}),admin:{createUser:async()=>{creating++;return {data:{user:{id:'partner-1'}}};},deleteUser:async()=>{}}}},client:{auth:{verifyOtp:async ({token})=>({data:{user:token==='12345678'?{id:'student-1'}:null}}),signInWithPassword:async({password})=>password==='sample partner password'?{data:{user:{id:'partner-1',app_metadata:{qy_partner_only:true}},session:{access_token:'partner-token',refresh_token:'refresh-example',expires_in:3600}}}:{error:'invalid'}}}};
 const fakeTicket='ee86babc-458a-4494-98ab-7d656f4bb5d9';
 clients.admin.rpc=async(name,args)=>{
-  if(name==='qy_branch_invite')return {data:args.p_ticket===fakeTicket?{member:'QY-000007',side:'right'}:null};
+  if(name==='qy_branch_invite')return {data:args.p_ticket===fakeTicket?{member:'qy0007',side:'right'}:null};
   if(name==='qy_renew_branch')return {data:args.p_owner==='student-1'&&args.p_ticket===fakeTicket};
   if(name==='qy_network_admin')return {data:null};
   if(name==='qy_network_office')return {data:args.p_owner==='student-1'&&args.p_focus===null?{level:0,earned:0}:null};
@@ -42,14 +42,14 @@ base.qy_course_requests[0].status='pending';
 const activation={email:'learner@example.invalid',otp:'١٢٣٤٥٦٧٨',password:'sample partner password'};
 assert.equal((await call('activate',activation))[0],403);assert.equal(creating,0);
 base.qy_course_requests[0].status='approved';
-assert.equal((await call('activate',activation))[1].member,'QY-000007');assert.equal(creating,1);
+assert.equal((await call('activate',activation))[1].member,'qy0007');assert.equal(creating,1);
 assert.equal((await call('activate',activation))[0],409);assert.equal(creating,1);
 assert.equal((await call('eligibility',{},'student-token'))[1].activated,true);
-const signed=await call('login',{member:'QY-000007',password:'sample partner password'});assert.equal(signed[0],200);
+const signed=await call('login',{member:'qy0007',password:'sample partner password'});assert.equal(signed[0],200);
 const office=await call('office',{},signed[1].session.access_token);
-assert.equal(office[1].total,1);assert.deepEqual(office[1].team,['QY-000012']);
+assert.equal(office[1].total,1);assert.deepEqual(office[1].team,['qy0012']);
 assert.equal(office[1].network.earned,0);
-assert.equal((await call('office',{focus:'QY-123456'},'partner-token'))[0],404);
+assert.equal((await call('office',{focus:'qy123456'},'partner-token'))[0],404);
 assert.equal((await call('office',{},'student-token'))[0],403);
 assert.equal((await call('invite',{ticket:fakeTicket}))[1].side,'right');
 assert.equal((await call('invite',{ticket:'invalid'}))[0],404);
@@ -96,7 +96,7 @@ try{
  };
  const account=await authPost('signup',{email:'qa@example.invalid',data:{qy_invite:fakeTicket}});
  const uid=account.user.id,{access_token:t}=await signIn(' QA@example.invalid ','fixture only');
- const card=await loadMember(uid,'QY-000007',t);
+ const card=await loadMember(uid,'qy0007',t);
  assert.equal(card.member_no,11);
  const file=new Blob([new Uint8Array([255,216,255,224])],{type:'image/jpeg'});
  for(const name of ['id.jpg','selfie.jpg'])await upload('qy-identity',uid,name,file,t);

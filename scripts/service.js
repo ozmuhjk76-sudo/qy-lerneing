@@ -28,7 +28,7 @@ export async function token(role){
 export async function logout(role){const old=stored(role);save(role,null);if(old)await http('/auth/v1/logout?scope=local',{method:'POST',token:old.access_token}).catch(()=>{});}
 export async function member(uid,inviter,t){
  const q='qy_members'+filter(uid)+'&select=member_no,inviter_code';const found=await rest(q,t);if(found[0])return found[0];
- try{return (await rest('qy_members',t,'POST',{user_id:uid,inviter_code:/^QY-[0-9]{6,12}$/.test(inviter||'')?inviter:null}))[0];}catch(e){if(e.status!==409)throw e;const existing=(await rest(q,t))[0];if(!existing)throw e;return existing;}
+ try{return (await rest('qy_members',t,'POST',{user_id:uid,inviter_code:/^qy[0-9]{4,12}$/.test(inviter||'')?inviter:null}))[0];}catch(e){if(e.status!==409)throw e;const existing=(await rest(q,t))[0];if(!existing)throw e;return existing;}
 }
 export async function checkJPEG(file){if(!file?.size||file.type!=='image/jpeg'||file.size>5242880)throw Error('اختر صورة JPG لا تتجاوز ٥ ميغابايت.');const sig=new Uint8Array(await file.slice(0,3).arrayBuffer());if(sig[0]!==255||sig[1]!==216||sig[2]!==255)throw Error('اختر صورة JPG صالحة.');}
 export async function upload(bucket,uid,name,file,t){
