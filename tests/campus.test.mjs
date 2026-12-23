@@ -35,3 +35,27 @@ test('teacher review includes fee control and explicit assignment',()=>{
  assert.ok(form.includes('name="paid"')&&form.includes('name="course"')&&!form.includes('<img>'));
  assert.ok(urls.faculty&&urls.live&&urls.support&&urls.campus);
 });
+
+test('faculty route selector can change country without student currency input',async()=>{
+ const {wireRoutes}=await import('../apps/billing/views.js');
+ const {save}=await import('../scripts/service.js');
+ const old=globalThis.fetch;
+ const country={value:'YE'},provider={value:'kuraimi'},note={};
+ const seen=[];
+ globalThis.sessionStorage={setItem(){},removeItem(){}};
+ globalThis.window={dispatchEvent(){}};
+ try{
+  save('student',{access_token:'test',expires_at:3100000000});
+  globalThis.fetch=async(url,o)=>{
+   const curr=JSON.parse(o.body).d.country;seen.push(curr);
+   return new Response(JSON.stringify((curr==='YE'?['kuraimi']:['wu','mg']).map(provider=>({provider,enabled:false}))));
+  };
+  wireRoutes({elements:{country,provider},querySelector:s=>s==='[data-instructions]'?note:null});
+  await new Promise(setImmediate);
+  assert.match(provider.innerHTML,/الكريمي/);
+  country.value='SA';provider.value='wu';country.onchange();
+  await new Promise(setImmediate);
+  assert.deepEqual(seen,['YE','SA']);assert.match(provider.innerHTML,/موني جرام/);
+  assert.match(provider.innerHTML,/ويسترن يونيون/);
+ }finally{globalThis.fetch=old;delete globalThis.window;delete globalThis.sessionStorage;}
+});

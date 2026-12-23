@@ -47,7 +47,7 @@ function wireRoutes(form,manager=false){
   }catch(e){if(rev===revision)box.textContent=e.message+' أعد اختيار الدولة للمحاولة مجدداً.';}
  }
  provider.onchange=select;
- country.onchange=()=>{if(!manager)form.elements.currency.value='';loadRoutes();};
+ country.onchange=()=>{if(!manager&&form.elements.currency)form.elements.currency.value='';loadRoutes();};
  loadRoutes();
 }
 function managePayments(root){
