@@ -17,7 +17,8 @@ function paymentFields(meta){
  return `<fieldset class="bill-fields"><legend>بيانات الفاتورة</legend><div class="pair">${nameField(meta.name_ar||meta.name_en)}${birthday()}${phoneField(meta.phone)}${countryField(country)}</div>
  ${routeFields}<div class="bill-note" data-instructions aria-live="polite"></div>
  <div class="pair">${field('المبلغ المحوّل دون الرسوم','reported','number','min="0.01" step="0.01" max="999999999999.99" inputmode="decimal" required')}<label class="field">عملة السند<select name="currency" required>${opts([['','اختر العملة'],...currencies])}</select></label></div>
- <label class="check"><input type="checkbox" name="confirmation" value="yes" required>تأكدت من قبول رسوم التعليم وبيانات المستفيد مع الإدارة، وأرفق سند حوالة نفّذتها فعلاً.</label></fieldset>`;
+ <label class="check"><input type="checkbox" name="confirmation" value="yes" required>أؤكد أن بيانات الحوالة صحيحة وأنني أرفقت السند الخاص بها.</label>
+ ${field('سند التحويل · JPG أو PNG أو PDF حتى ٢٥ ميغابايت','receipt','file','accept=".jpg,.jpeg,.png,.pdf" required')}</fieldset>`;
 }
 function wireRoutes(form,manager=false){
  const {country,provider}=form.elements,box=form.querySelector('[data-instructions]');
@@ -26,12 +27,12 @@ function wireRoutes(form,manager=false){
  function select(){
   const row=rows.find(r=>r.provider===provider.value);
   if(controls)controls.hidden=!row;
-  if(!row){box.textContent='اختر الدولة لعرض الوسائل الخاصة بها.';return;}
+  if(!row){box.textContent=manager?'اختر الدولة لعرض الوسائل الخاصة بها.':'';return;}
   if(manager){
    form.elements.instructions.value=row.instructions||'';
    form.elements.enabled.checked=row.enabled;
    box.textContent=row.enabled?'تظهر التعليمات للطلاب في هذه الدولة.':'التعليمات متوقفة لهذه الدولة.';
-  }else box.textContent=row.enabled?`تعليمات الاستلام في اليمن\n${row.instructions}\nتحقّق من الرسوم والتوافر ومبلغ الاستلام النهائي مع المزوّد قبل التحويل.`:'لم تُفعّل الإدارة تعليمات الاستلام لهذه الوسيلة بعد. لا تحوّل الآن. يمكنك توثيق حوالة سابقة منسّقة مع الإدارة فقط.';
+  }else box.textContent=row.enabled?row.instructions:'';
  }
  async function loadRoutes(){
   const rev=++revision;
@@ -42,7 +43,7 @@ function wireRoutes(form,manager=false){
    const list=await rpc(manager?'admin':'student','routes',{country:country.value});
    if(rev!==revision)return;
    rows=list;
-   provider.innerHTML=opts(rows.map(r=>[r.provider,providerName(r.provider)+(r.enabled?' · تعليمات متاحة':' · يتطلب التنسيق')]));
+   provider.innerHTML=opts(rows.map(r=>[r.provider,providerName(r.provider)+(manager?(r.enabled?' · متاحة':' · متوقفة'):'')]));
    select();
   }catch(e){if(rev===revision)box.textContent=e.message+' أعد اختيار الدولة للمحاولة مجدداً.';}
  }
@@ -103,9 +104,9 @@ async function showInvoice(root,student=null,reveal=false){
   });
  }catch(e){root.textContent=e.message;}
 }
-async function sendInvoice(d,access,price){
+async function sendInvoice(d,access,price,fee_object){
  const fields=Object.fromEntries(['full_name','dob','phone','country','provider','reported','currency','confirmation','specialty','course'].map(k=>[k,String(d.get(k)||'').trim()]));
- try{await rest('rpc/qy_submit_invoice',access,'POST',{d:{...fields,usd:price}});}
+ try{await rest('rpc/qy_submit_invoice',access,'POST',{d:{...fields,usd:price,fee_object}});}
  catch(e){
   if(e.code==='QY001')throw Error('تحقّق من الاسم وتاريخ الميلاد والهاتف والدولة.');
   if(e.code==='QY002')throw Error('راجع المبلغ ووسيلة الدفع وحدّث الصفحة للتحقق من السعر.');

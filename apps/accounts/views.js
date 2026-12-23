@@ -1,3 +1,5 @@
+import {documentFields,prepareFiles,saveDocuments} from '../admissions/documents.js';
+import {member} from '../../scripts/service.js';
 import {countries,nationalities,digits} from '../../scripts/data.js';
 import {auth,guidedEmailField,guideEmail,field,pass,opts,feedback,bind,msg,link,esc} from '../../scripts/ui.js';
 import {authPost,signIn,save,has,http,token,logout,userInfo,partnerCall} from '../../scripts/service.js';
@@ -20,15 +22,24 @@ export async function signup(el,ticket=null,faculty=false){
  }
  const referral=invite?`<div class="referral-card"><strong>دعوة إلى الفرع ${invite.side==='right'?'الأيمن':'الأيسر'}</strong><span>الداعي <bdi>${esc(invite.member)}</bdi></span><small>هذه دعوة للتسجيل كطالب. بعد اعتماد شراء الدورة، يمكنك تفعيل حساب الشريك من داخل دورتك.</small></div>`:'';
 
- el.innerHTML=auth(faculty?'إنشاء حساب معلّم أو مدرّب':'إنشاء حساب طالب',faculty?'سجّل بياناتك الأساسية، ثم أكمل توثيق الهوية وطلب التدريس.':'سجّل بياناتك الأساسية، ثم أكمل اختيار الدورة من بوابة الطالب.',`${referral}<form class="stack"><div class="pair">${field('الاسم بالعربية','name_ar','text','autocomplete="name" maxlength="150" required')}${field('الاسم بالإنجليزية','name_en','text','dir="ltr" maxlength="150" required')}<label class="field">الجنسية<select name="nationality" required><option value="">اختر الجنسية</option>${opts(nationalities)}</select></label><label class="field">منطقة الإقامة<select name="country" required><option value="">اختر المنطقة</option>${opts(countries.map(v=>v.slice(0,2)))}</select></label>${field('رقم الهاتف الدولي','phone','tel','dir="ltr" autocomplete="tel" maxlength="32" placeholder="+967…" required')}${field(invite?'رقم عضوية الداعي':'رقم عضوية الداعي (اختياري)','inviter','text','dir="ltr" pattern="qy[0-9]{4,12}" maxlength="15" placeholder="qy0001"')}</div>${guidedEmailField()}<div class="pair">${pass('كلمة المرور','password','new-password','minlength="8"')}${pass('تأكيد كلمة المرور','confirm','new-password')}</div><small>استخدم ٨ أحرف على الأقل.</small><label class="check"><input type="checkbox" required> <span>أوافق على حفظ بيانات العضوية وفق <a href="/#privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>.</span></label><button type="submit" class="btn primary">إنشاء الحساب</button>${feedback}</form><p class="switch">عندك عضوية؟ <a href="/#${faculty?'faculty-login':'login'}">تسجيل الدخول</a></p>`);
+ el.innerHTML=auth(faculty?'إنشاء حساب معلّم أو مدرّب':'إنشاء حساب طالب',faculty?'سجّل بياناتك الأساسية، ثم أكمل توثيق الهوية وطلب التدريس.':'سجّل بياناتك الأساسية، ثم أكمل اختيار الدورة من بوابة الطالب.',`${referral}<form class="stack"><div class="pair">${field('الاسم بالعربية','name_ar','text','autocomplete="name" maxlength="150" required')}${field('الاسم بالإنجليزية','name_en','text','dir="ltr" maxlength="150" required')}<label class="field">الجنسية<select name="nationality" required><option value="">اختر الجنسية</option>${opts(nationalities)}</select></label><label class="field">منطقة الإقامة<select name="country" required><option value="">اختر المنطقة</option>${opts(countries.map(v=>v.slice(0,2)))}</select></label>${field('رقم الهاتف الدولي','phone','tel','dir="ltr" autocomplete="tel" maxlength="32" placeholder="+967…" required')}${field(invite?'رقم عضوية الداعي':'رقم عضوية الداعي (اختياري)','inviter','text','dir="ltr" pattern="qy[0-9]{4,12}" maxlength="15" placeholder="qy0001"')}</div>${guidedEmailField()}<div class="pair">${pass('كلمة المرور','password','new-password','minlength="8"')}${pass('تأكيد كلمة المرور','confirm','new-password')}</div><small>استخدم ٨ أحرف على الأقل.</small>${documentFields(faculty?'faculty':'school')}<label class="check"><input type="checkbox" required> <span>أوافق على حفظ بيانات العضوية وفق <a href="/#privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>.</span></label><button type="submit" class="btn primary">إنشاء الحساب</button>${feedback}</form><p class="switch">عندك عضوية؟ <a href="/#${faculty?'faculty-login':'login'}">تسجيل الدخول</a></p>`);
  const form=el.querySelector('form');
  guideEmail(form);
  if(invite){form.elements.inviter.value=invite.member;form.elements.inviter.readOnly=true;}
  form.elements.inviter.oninput=e=>e.target.value=digits(e.target.value).toLowerCase().replace(/^qy-/,'qy');
  bind(form,async(d,s)=>{if(d.get('password')!==d.get('confirm'))throw Error('كلمتا المرور غير متطابقتين.');const data=Object.fromEntries(['name_ar','name_en','nationality','country','phone','inviter'].map(k=>[k,d.get(k).trim()]));if(!data.name_ar||!data.name_en||!data.phone)throw Error('أكمل الاسم ورقم الهاتف.');if(invite){data.inviter=invite.member;data.qy_invite=ticket;}
+ const mode=faculty?'faculty':'school',items=await prepareFiles(d,mode);
  let a;
  try{a=await authPost('signup?redirect_to='+encodeURIComponent(PRODUCTION+'/'),{email:d.get('email').trim().toLowerCase(),password:d.get('password'),data});}
- catch(error){if(invite)await partnerCall('invite',{ticket});throw error;}form.reset();if(a.access_token){save('student',a);location.href=faculty?'/#faculty':'/#student';}else msg(s,'تحقّق من بريدك لإكمال التسجيل، ثم سجّل الدخول.');});
+ catch(error){if(invite)await partnerCall('invite',{ticket});throw error;}form.reset();if(a.access_token){save('student',a);
+ try{
+  msg(s,'جارٍ حفظ المرفقات…');
+  await member(a.user.id,data.inviter,a.access_token);
+  await saveDocuments(items,mode);
+  }catch{
+   try{sessionStorage.setItem('qy-upload-retry',mode);}catch{}
+  }
+ location.href=faculty?'/#faculty':'/#student';}else msg(s,'تحقّق من بريدك، ثم سجّل الدخول لإرفاق المستندات من حسابك.');});
 }
 export function recover(el){
  el.innerHTML=auth('استعادة كلمة المرور','أدخل بريدك التعليمي لاستلام رسالة الاستعادة.',`<form class="stack" id="recover">${emailField()}<button type="submit" class="btn primary">إرسال رسالة الاستعادة</button>${feedback}</form><form class="stack spaced" id="verify" hidden>${field('رمز الاستعادة إذا ورد في الرسالة','otp','text','dir="ltr" inputmode="numeric" autocomplete="one-time-code" required')}<button type="submit" class="btn outline">تحقّق من الرمز</button>${feedback}</form><p class="switch"><a href="/#login">العودة لتسجيل الدخول</a></p>`);

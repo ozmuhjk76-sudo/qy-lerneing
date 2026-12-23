@@ -1,3 +1,4 @@
+import {adminDocuments,bindRetry} from '../admissions/documents.js';
 import {api,doc,select,submit,frame,fill} from '../campus/models.js';
 import {esc,link,field,bind} from '../../scripts/ui.js';
 import {statusText} from '../../scripts/data.js';
@@ -16,6 +17,8 @@ function entry(f,r){
  <p>${f.id_type==='passport'?'جواز سفر':'بطاقة شخصية'} · <bdi>${esc(f.id_number)}</bdi> · ${statusText(f.identity_status)}</p>
  <h3>${esc(f.specialty)}</h3><p class="camp-text">${esc(f.bio)}</p>
  <p>اشتراك التدريس ${f.fee_usd} USD · ${esc(providerName(f.provider))} · ${esc(f.country)}</p>
+ ${f.reported?`<p>بيانات الحوالة · ${esc(f.full_name)} · <bdi>${esc(f.billing_phone)}</bdi> · <bdi>${esc(f.reported)} ${esc(f.currency)}</bdi></p>`:''}
+ ${adminDocuments(f.documents,f.person)||'<p class="qualification-info">لم تُرفق السيرة الذاتية والشهادات بعد.</p>'}
  <div class="actions">${idDoc('id','الهوية')}${idDoc('selfie','الصورة')}${doc(f.receipt,'سند الاشتراك')}</div>
  ${f.note?`<p class="review-note">${esc(f.note)}</p>`:''}
  ${active?`<h3>المقررات المسندة</h3>${f.courses.map(c=>`<div class="row"><span>${esc(names.get(c))}</span><button class="btn outline small" data-remove="${c}" data-person="${f.person}">إلغاء الإسناد</button></div>`).join('')}
@@ -36,6 +39,7 @@ async function management(el){
  <form class="stack" data-op="nominate">${field('رقم العضوية','code','text','dir="ltr" placeholder="qy0002" required pattern="[Qq][Yy][0-9]{4,12}"')}${select('kind','الصفة',roles)}${select('course','المقرر',r.courses.map(c=>[c.id,c.title]))}${submit('إضافة دعوة داخل المنصة')}</form>
  ${r.nominations.map(n=>`<p>${esc(n.name)} · ${esc(r.courses.find(c=>c.id===n.course)?.title)} · بانتظار التفعيل</p>`).join('')}</section>
  <section class="panel"><h2>شهادات الإتمام · ${r.awards.length}</h2>${r.awards.map((a,i)=>`<div class="camp-entry"><strong>${esc(a.ar)}</strong><span>${esc(a.title_ar)} · ${esc(a.issued)}</span><div class="actions">${['ar','en'].map(l=>`<button class="btn outline" data-award="${i}" data-lang="${l}">${l==='ar'?'عرض بالعربية':'English PDF'}</button>`).join('')}</div></div>`).join('')||'<p>تظهر الشهادات هنا بعد اجتياز الاختبارات وإصدارها.</p>'}</section></div></section>`,true),'admin');
+ bindRetry(el);
  for(const f of el.querySelectorAll('form')){
   const op=f.dataset.op;
   if(op==='approve'){

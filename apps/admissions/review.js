@@ -1,3 +1,5 @@
+import {adminDocuments} from './documents.js';
+import {doc} from '../campus/models.js';
 import {field,feedback,esc,bind,opts} from '../../scripts/ui.js';
 import {simplify,statusText} from '../../scripts/data.js';
 import {rest,token,upload,checkJPEG} from '../../scripts/service.js';
@@ -45,8 +47,9 @@ function requestCard(r){
  <p>${esc(r.course||'وثائق هوية قبل اختيار الدورة')} · ${id.id_type==='passport'?'جواز سفر':'بطاقة شخصية'}</p>
  ${withCourse?`<p>${r.quoted_usd==null?'راجع الفاتورة':esc(r.quoted_usd)+' دولاراً'} · ${esc(providerName(r.payment_provider))}</p>`:''}
  ${id.reason?details(id):id.revised_at&&r.status==='pending'?`<div class="review-note updated"><strong>أعاد الطالب الإرسال</strong><p>${esc(new Date(id.revised_at).toLocaleString('ar-YE'))}</p><p>${esc(id.review_note)}</p></div>`:''}
+ ${adminDocuments(r.documents,r.user_id)}
  <div class="actions">${withCourse?'<button type="button" class="btn outline" data-bill>الفاتورة</button>':''}
- ${Object.keys(files).filter(k=>k!=='receipt'||withCourse).map(k=>`<button class="btn outline" data-doc="${k}">${files[k]}${id.latest_files?.[k]?' · محدّث':''}</button>`).join('')}</div>
+ ${Object.keys(files).filter(k=>k!=='receipt'||withCourse).map(k=>k==='receipt'&&r.fee_object&&!id.latest_files?.receipt?doc(r.fee_object,'سند التحويل'):`<button class="btn outline" data-doc="${k}">${files[k]}${id.latest_files?.[k]?' · محدّث':''}</button>`).join('')}</div>
  <div class="actions">${r.status!=='approved'?`<button class="btn primary" data-status="approved">${withCourse?'قبول الطلب':'قبول الوثائق'}</button>`:''}
  <button class="btn outline" data-reject>${r.status==='rejected'?'تعديل سبب الرفض':'رفض مع توضيح'}</button>
  ${r.status!=='pending'?'<button class="btn outline" data-status="pending">إعادة للمراجعة</button>':''}

@@ -121,3 +121,38 @@
 #roster .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 #roster .toolbar{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 @media(max-width:680px){.branch-grid,#roster .toolbar{grid-template-columns:1fr}#roster .stats>div{padding:10px;font-size:14px}.team-card{padding:12px}.team-card summary{line-height:2}#correct,[data-refusal]{padding:12px}}
+
+/* Keep the intrinsic width of search, date and upload controls inside RTL cards. */
+.toolbar,.toolbar>*,.toolbar input,.stack,.stack>*,.field,.field>*,.desk>*,.admissions .row>*,.admissions .panel{min-width:0;max-width:100%}
+.stack,.field{grid-template-columns:minmax(0,1fr)}
+.toolbar{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,24%);align-items:stretch}
+.toolbar .search-input input{width:0;flex:1 1 0%}
+.toolbar svg{flex:none}
+.admissions .row,.admissions .actions{flex-wrap:wrap}
+.admissions .panel+.panel{margin-top:18px}
+.admissions .request .row{align-items:flex-start}
+.admissions .request h3{flex:1 1 180px;margin:0;overflow-wrap:anywhere}
+.admissions .request .pill{flex:none;white-space:nowrap}
+.admissions .btn,.campus .btn{white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:center}
+.credential-set{min-width:0;margin:0;border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.credential-set legend{font-weight:bold;color:var(--teal);padding-inline:6px}
+.credential-set small,.qualification-info{color:var(--muted);font-size:14px}
+.credential-set input::file-selector-button{color:var(--teal);border:0;border-radius:6px;background:#e8f1eb;padding:6px 10px;margin-inline-end:8px;cursor:pointer}
+.credential-set input[type=file]{font-size:14px;overflow:hidden;text-overflow:ellipsis;padding-inline:7px}
+.credential-set .check{align-items:flex-start;font-size:14px}
+.credential-set .check input{flex:none}
+.qualification-panel{margin-block:16px}
+.bill-note:empty{display:none}
+@media(max-width:740px){
+ .toolbar,#roster .toolbar{grid-template-columns:minmax(0,1fr);gap:10px}
+ .admissions .panel{padding:16px}
+ .admissions .actions{width:100%;gap:8px;align-items:stretch}
+ .admissions .actions .btn{padding:8px 10px;flex:1 1 130px;font-size:14px;min-height:44px}
+ .admissions .request .row{gap:7px}
+ .admissions .request h3{font-size:16px;flex-basis:145px}
+ .admissions .request .pill{padding-inline:9px;font-size:12px}
+ .admissions .stats>div{padding:12px 14px}
+ .admissions .admin-network summary{font-size:17px}
+ .credential-set{padding:11px}
+ .stack .pair{grid-template-columns:minmax(0,1fr)}
+}

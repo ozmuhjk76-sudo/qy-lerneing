@@ -1,3 +1,5 @@
+import {connectDocs} from '../campus/models.js';
+import {bindRetry} from './documents.js';
 import {requestCard,openRefusal,decide,teams} from '../admissions/review.js';
 import {managePayments,providerName,showInvoice} from '../billing/views.js';
 import {reviewNames} from '../learning/progress.js';
@@ -20,12 +22,12 @@ async function panel(el){
   const {adminPage}=await import('../campus/urls.js');return adminPage(el,route,new URLSearchParams(query));
  }
  if(location.hash==='#teams'){
-  el.innerHTML='<section class="container page"><div class="row"><strong dir="ltr">QY · PARTNERS</strong><div class="actions"><button class="btn outline" id="refresh">تحديث</button><button class="btn outline" id="out">خروج</button></div></div><div id="roster"></div></section>';
+  el.innerHTML='<section class="container page admissions"><div class="row"><strong dir="ltr">QY · PARTNERS</strong><div class="actions"><button class="btn outline" id="refresh">تحديث</button><button class="btn outline" id="out">خروج</button></div></div><div id="roster"></div></section>';
   el.querySelector('#out').onclick=async()=>{await logout('admin');await admin(el);};
   el.querySelector('#refresh').onclick=()=>window.dispatchEvent(new Event('qy-render'));
   teams(el.querySelector('#roster'),await rest('rpc/qy_admin_roster',t,'POST',{}));return;
  }
- el.innerHTML=`<section class="container page">${crumb('إدارة القبول')}<div class="row"><div>${kicker('QY MANAGEMENT')}<h1>إدارة القبول</h1></div><div class="actions"><a class="btn primary" href="/admin/#teams">إدارة الشركاء والدعوات</a><button class="btn outline" id="refresh">تحديث</button><button class="btn outline" id="out">خروج</button></div></div><div class="actions campus-nav"><a class="btn primary" href="/admin/#campus">المدرّسون والمحاضرات والشهادات</a><a class="btn outline" href="/admin/#content">إدارة المقررات والمواد</a><a class="btn outline" href="/admin/#support">البلاغات والاستفسارات</a></div><div class="stats"></div><details id="payment-panel" class="panel admin-network"><summary>المدفوعات ووسائل الاستلام في اليمن</summary><div id="payment-setup"></div></details><div class="panel"><h2>طلبات الدورات</h2><div class="toolbar"><label class="search-input">${ic('search')}<input type="search" id="q" placeholder="الاسم أو العضوية أو الدورة" aria-label="بحث في الطلبات"></label><label class="field"><select id="state" aria-label="حالة الطلب">${opts([['','كل الحالات'],['pending','قيد المراجعة'],['approved','معتمد'],['rejected','مرفوض']])}</select></label></div>${feedback}<div id="requests"></div></div><details class="panel admin-network" id="net-report"><summary>عمولات الشركاء</summary><div id="net-totals" aria-live="polite"></div></details><details class="panel admin-network" id="operations"><summary>الأعضاء والسحب وسجل الإدارة</summary><div id="finance"></div></details><details class="panel admin-network" id="content-panel"><summary>إدارة المحتوى التعليمي</summary><div id="content-admin"></div></details><dialog id="document" aria-labelledby="doc-label"><div class="row"><h2 id="doc-label">وثيقة الطالب</h2><button class="icon-btn" aria-label="إغلاق">${ic('close')}</button></div><img alt="الوثيقة المحددة"></dialog></section>`;
+ el.innerHTML=`<section class="container page admissions">${crumb('إدارة القبول')}<div class="row"><div>${kicker('QY MANAGEMENT')}<h1>إدارة القبول</h1></div><div class="actions"><a class="btn primary" href="/admin/#teams">إدارة الشركاء والدعوات</a><button class="btn outline" id="refresh">تحديث</button><button class="btn outline" id="out">خروج</button></div></div><div class="actions campus-nav"><a class="btn primary" href="/admin/#campus">المدرّسون والمحاضرات والشهادات</a><a class="btn outline" href="/admin/#content">إدارة المقررات والمواد</a><a class="btn outline" href="/admin/#support">البلاغات والاستفسارات</a></div><div class="stats"></div><details id="payment-panel" class="panel admin-network"><summary>المدفوعات ووسائل الاستلام في اليمن</summary><div id="payment-setup"></div></details><div class="panel"><h2>طلبات الدورات</h2><div class="toolbar"><label class="search-input">${ic('search')}<input type="search" id="q" placeholder="الاسم أو العضوية أو الدورة" aria-label="بحث في الطلبات"></label><label class="field"><select id="state" aria-label="حالة الطلب">${opts([['','كل الحالات'],['pending','قيد المراجعة'],['approved','معتمد'],['rejected','مرفوض']])}</select></label></div>${feedback}<div id="requests"></div></div><details class="panel admin-network" id="net-report"><summary>عمولات الشركاء</summary><div id="net-totals" aria-live="polite"></div></details><details class="panel admin-network" id="operations"><summary>الأعضاء والسحب وسجل الإدارة</summary><div id="finance"></div></details><details class="panel admin-network" id="content-panel"><summary>إدارة المحتوى التعليمي</summary><div id="content-admin"></div></details><dialog id="document" aria-labelledby="doc-label"><div class="row"><h2 id="doc-label">وثيقة الطالب</h2><button class="icon-btn" aria-label="إغلاق">${ic('close')}</button></div><img alt="الوثيقة المحددة"></dialog></section>`;
  const $=s=>el.querySelector(s),dlg=$('#document'),status=$('[role=status]');let rows=[],url='';
  let netPage=0,reportSequence=0;
  async function report(){
@@ -46,6 +48,7 @@ async function panel(el){
  $('.stats').innerHTML=counts.map(([n,c])=>`<div><span>${n}</span><strong>${c.toLocaleString('ar')}</strong></div>`).join('');
  const q=simplify($('#q').value),state=$('#state').value;const list=rows.filter(r=>(!state||r.status===state)&&simplify([r.name,r.member,r.course,r.user_id,providerName(r.payment_provider),byId(r.specialty)?.name].join(' ')).includes(q));
  $('#requests').innerHTML=list.length?list.map(requestCard).join(''):'<div class="empty"><h3>لا توجد طلبات مطابقة</h3><p>تظهر الطلبات هنا عند إرسال الطلاب طلبات الاشتراك.</p></div>';
+ connectDocs($('#requests'),'admin');bindRetry($('#requests'));
  }
  async function reload(){
  const people=await rest('rpc/qy_admin_roster',await token('admin'),'POST',{});
@@ -54,7 +57,7 @@ async function panel(el){
  }
  $('#q').oninput=draw;$('#state').onchange=draw;
  $('#refresh').onclick=async()=>{try{await reload();await report();}catch(error){msg(status,error.message,true);}};$('#out').onclick=async()=>{release();await logout('admin');await admin(el);};
- $('#requests').onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const id=b.closest('[data-id]').dataset.id,row=rows.find(r=>r.user_id===id);const next=b.dataset.status;
+ $('#requests').onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled||b.dataset.asset||b.dataset.resend)return;const id=b.closest('[data-id]').dataset.id,row=rows.find(r=>r.user_id===id);const next=b.dataset.status;
  if(b.hasAttribute('data-reject')){openRefusal(b);return;}
  b.disabled=true;try{if(b.hasAttribute('data-bill')){
  const slot=b.closest('[data-id]').querySelector('[data-invoice]');

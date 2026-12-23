@@ -6,15 +6,20 @@ async function api(op,d={},role='student'){
 const types={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',mp4:'video/mp4'};
 const accept='.jpg,.jpeg,.png,.pdf,.docx,.xlsx,.mp4';
 const attachment=(required=false,fee=false)=>field(fee?'سند رسوم التدريس · JPG أو PNG أو PDF':'ملف حتى ٢٥ ميغابايت · صورة، PDF، Word، Excel أو MP4','attachment','file',`accept="${fee?'.jpg,.jpeg,.png,.pdf':accept}" ${required?'required':''}`);
-async function uploadCampus(file,slot,role){
+async function validateFile(file,slot){
  if(!file?.size)return null;
  if(file.size>26214400)throw Error('حجم الملف يتجاوز ٢٥ ميغابايت.');
  const ext=file.name.split('.').pop().toLowerCase().replace(/^jpeg$/,'jpg');
  const b=new Uint8Array(await file.slice(0,12).arrayBuffer());
  const ok={jpg:b[0]===255&&b[1]===216&&b[2]===255,png:b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71,pdf:String.fromCharCode(...b.slice(0,5))==='%PDF-',docx:b[0]===80&&b[1]===75,xlsx:b[0]===80&&b[1]===75,mp4:String.fromCharCode(...b.slice(4,8))==='ftyp'};
- if(!Object.hasOwn(ok,ext)||!ok[ext]||(slot==='fee'&&!['jpg','png','pdf'].includes(ext)))throw Error('تحقّق من نوع الملف وامتداده قبل الرفع.');
+ if(!Object.hasOwn(ok,ext)||!ok[ext]||(['fee','school','certificate','cv'].includes(slot)&&!['jpg','png','pdf'].includes(ext)&&!(slot==='cv'&&ext==='docx')))throw Error('تحقّق من نوع الملف وامتداده قبل الرفع.');
+ return ext;
+}
+async function uploadCampus(file,slot,role){
+ const ext=await validateFile(file,slot);if(!ext)return null;
+ const bucket=['cv','certificate','school'].includes(slot)?'qy-qualifications':'qy-campus';
  const t=await token(role),user=await userInfo(t),path=user.id+'/'+slot+'/'+crypto.randomUUID()+'.'+ext;
- await http('/storage/v1/object/qy-campus/'+path,{method:'POST',token:t,body:file,headers:{'Content-Type':types[ext],'x-upsert':'false'}});
+ await http('/storage/v1/object/'+bucket+'/'+path,{method:'POST',token:t,body:file,headers:{'Content-Type':types[ext],'x-upsert':'false'}});
  return path;
 }
 const doc=(file,label='تنزيل المرفق',bucket='qy-campus')=>!file?'':`<button type="button" class="btn outline small" data-asset="${esc(bucket+'/'+file)}">${esc(label)} · <bdi>${esc(file.split('.').at(-1).toUpperCase())}</bdi></button>`;
@@ -55,4 +60,4 @@ function datesLoop(){
  setInterval(ping,60000);document.addEventListener('visibilitychange',ping);
  window.addEventListener('hashchange',ping);window.addEventListener('qy-session',()=>{last='';time=0;ping();});ping();
 }
-export {api,attachment,uploadCampus,doc,connectDocs,fmt,inputTime,when,select,area,submit,frame,fill,datesLoop};
+export {validateFile,api,attachment,uploadCampus,doc,connectDocs,fmt,inputTime,when,select,area,submit,frame,fill,datesLoop};
