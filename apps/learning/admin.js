@@ -1,7 +1,7 @@
 import {lessonStorage} from '../../scripts/course-content.js';
 import {field,opts,feedback,bind,msg,esc} from '../../scripts/ui.js';
 import {token,rest,http} from '../../scripts/service.js';
-import {tracks} from '../../scripts/data.js';
+import {tracks,BASE_TUITION} from '../../scripts/data.js';
 
 const fields={
  course:['qy_courses','id,title,specialty,description,price_usd,is_published','title'],
@@ -15,7 +15,7 @@ export function contentPayload(kind,data,{id='',parent=''}={}){
  if((kind!=='course'||!id)&&(!title||title.length>150))throw Error('أدخل عنوانًا من ١ إلى ١٥٠ حرفًا.');
  if(description.length>2000)throw Error('الوصف أطول من الحد المسموح.');
  if(kind==='course'){
-  const price=Number(data.get('price')??50);
+  const price=Number(data.get('price')??BASE_TUITION);
   if(!Number.isFinite(price)||price<=0||price>99999||Math.abs(price*100-Math.round(price*100))>0.000001)throw Error('أدخل ثمناً صحيحاً بالدولار.');
   if(id)return {description,price_usd:price};
   const specialty=String(data.get('specialty')||'');
@@ -64,7 +64,7 @@ export async function mountContentAdmin(root){
   const title=kind==='course'&&row?'<p><strong>'+esc(row.title)+'</strong> · '+(row.is_published?'منشورة':'مسودة')+'</p>':'<label class="field">العنوان'+input('title',row?.title)+'</label>';
   const desc='<label class="field">الوصف<textarea name="description" maxlength="2000" rows="3">'+esc(row?.description||'')+'</textarea></label>';
   const numeric=(name,label,value)=>'<label class="field">'+label+'<input type="number" name="'+name+'" min="0" max="9999999" value="'+esc(value??0)+'"></label>';
-  const detail=kind==='course'?(row?'':'<label class="field">المسار<select name="specialty" required>'+opts(tracks.map(t=>[t.id,t.name]))+'</select></label>')+desc+'<label class="field">سعر الدورة بالدولار<input type="number" step="0.01" min="0.01" max="99999" name="price" value="'+esc(row?.price_usd??50)+'" required></label>':numeric('sort_order','الترتيب',row?.sort_order)+(kind==='lesson'?desc+numeric('duration_seconds','المدة بالثواني',row?.duration_seconds):'');
+  const detail=kind==='course'?(row?'':'<label class="field">المسار<select name="specialty" required>'+opts(tracks.map(t=>[t.id,t.name]))+'</select></label>')+desc+'<label class="field">سعر الدورة بالدولار<input type="number" step="0.01" min="0.01" max="99999" name="price" value="'+esc(row?.price_usd??BASE_TUITION)+'" required></label>':numeric('sort_order','الترتيب',row?.sort_order)+(kind==='lesson'?desc+numeric('duration_seconds','المدة بالثواني',row?.duration_seconds):'');
   return '<section class="panel"><h3>'+label+'</h3>'+sel+'<form class="stack">'+title+detail+'<button type="submit" class="btn primary">'+(row?'حفظ التعديلات':'إضافة '+label)+'</button>'+feedback+'</form></section>';
  };
  async function draw(message=''){

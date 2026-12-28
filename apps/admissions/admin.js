@@ -7,13 +7,25 @@ import {mountFinance} from '../partners/finance.js';
 import {mountContentAdmin} from '../learning/admin.js';
 import {auth,field,pass,feedback,bind,msg,opts,esc,ic,crumb,kicker,loading} from '../../scripts/ui.js';
 import {historyRows,num,pager} from '../partners/templates.js';
-import {partnerCall,signIn,has,save,token,logout,filter,rest,http,userInfo} from '../../scripts/service.js';
+import {canManage,partnerCall,signIn,has,save,token,logout,filter,rest,http,userInfo} from '../../scripts/service.js';
 import {statusText,simplify,byId} from '../../scripts/data.js';
-async function verify(t,uid){if(!(await rest('qy_admins'+filter(uid)+'&select=user_id',t)).length)throw Error('الحساب لا يملك صلاحية دخول الإدارة.');}
-export async function admin(el){
+async function verify(t,uid){if(!await canManage(t,uid))throw Error('الحساب لا يملك صلاحية دخول الإدارة.');}
+async function leave(){
+ await logout('student');
+ location.replace('/#home');
+}
+export async function admin(el,owner){
+ if(!owner?.email)throw Error('الصفحة غير متاحة');
  if(has('admin'))return panel(el);
- el.innerHTML=auth('دخول الإدارة','استخدم حساب الإدارة لمراجعة وثائق الطلاب وطلبات الدورات والوثائق.',`<form class="stack">${field('بريد الإدارة','email','email','required dir="ltr" autocomplete="username"')}${pass('كلمة المرور')}<button class="btn primary" type="submit">دخول الإدارة</button>${feedback}</form>`,'admin');
- bind(el.querySelector('form'),async d=>{const a=await signIn(d.get('email'),d.get('password'));await verify(a.access_token,a.user.id);save('admin',a);await panel(el);});
+ el.innerHTML=auth('تأكيد الدخول','أعد إدخال كلمة مرور حسابك لفتح مساحة الإدارة.',`<form class="stack"><input autocomplete="username" type="hidden" name="email" value="${esc(owner.email)}">${pass('كلمة المرور')}<button class="btn primary" type="submit">فتح مساحة الإدارة</button>${feedback}</form>`,'admin');
+ bind(el.querySelector('form'),async d=>{
+  const a=await signIn(owner.email,d.get('password'));
+  if(!el.isConnected||a.user.id!==owner.id)throw Error('تعذر تأكيد الحساب.');
+  await verify(a.access_token,a.user.id);
+  if(!el.isConnected)return;
+  save('admin',a);
+  await panel(el);
+ });
 }
 async function panel(el){
  el.innerHTML=loading;const t=await token('admin'),u=await userInfo(t);await verify(t,u.id);if(!el.isConnected)return;
@@ -24,7 +36,7 @@ async function panel(el){
  }
  if(location.hash==='#teams'){
   el.innerHTML='<section class="container page admissions"><div class="row"><strong dir="ltr">QY · PARTNERS</strong><div class="actions"><button class="btn outline" id="refresh">تحديث</button><button class="btn outline" id="out">خروج</button></div></div><div id="roster"></div></section>';
-  el.querySelector('#out').onclick=async()=>{await logout('admin');await admin(el);};
+  el.querySelector('#out').onclick=async()=>{await leave();};
   el.querySelector('#refresh').onclick=()=>window.dispatchEvent(new Event('qy-render'));
   teams(el.querySelector('#roster'),await rest('rpc/qy_admin_roster',t,'POST',{}));return;
  }
@@ -57,7 +69,7 @@ async function panel(el){
  if(el.isConnected)draw();
  }
  $('#q').oninput=draw;$('#state').onchange=draw;
- $('#refresh').onclick=async()=>{try{await reload();await report();}catch(error){msg(status,error.message,true);}};$('#out').onclick=async()=>{release();await logout('admin');await admin(el);};
+ $('#refresh').onclick=async()=>{try{await reload();await report();}catch(error){msg(status,error.message,true);}};$('#out').onclick=async()=>{release();await leave();};
  $('#requests').onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled||b.dataset.asset||b.dataset.resend)return;const id=b.closest('[data-id]').dataset.id,row=rows.find(r=>r.user_id===id);const next=b.dataset.status;
  if(b.hasAttribute('data-reject')){openRefusal(b);return;}
  b.disabled=true;try{if(b.hasAttribute('data-bill')){

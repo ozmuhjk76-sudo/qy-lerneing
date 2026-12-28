@@ -22,7 +22,7 @@ begin
    insert into public.qy_identity_requests(user_id,id_type,id_number) values(x,'passport','qa-only');
    insert into storage.objects(bucket_id,name) values('qy-identity',x::text||'/id.jpg'),('qy-identity',x::text||'/selfie.jpg'),('qy-receipts',x::text||'/receipt.jpg');
    perform set_config('request.jwt.claim.sub',x::text,true);
-   perform public.qy_submit_invoice('{"full_name":"Test Customer","dob":"2000-05-02","phone":"12345678","country":"YE","confirmation":"yes","provider":"kuraimi","specialty":"DA","course":"أساسيات تحليل البيانات","usd":50,"reported":25000,"currency":"YER"}');
+   perform public.qy_submit_invoice('{"full_name":"Test Customer","dob":"2000-05-02","phone":"12345678","country":"YE","confirmation":"yes","provider":"kuraimi","specialty":"DA","course":"أساسيات تحليل البيانات","usd":100,"reported":50000,"currency":"YER"}');
    perform set_config('request.jwt.claim.sub',a::text,true);
    update public.qy_course_requests set status='approved' where user_id=x;
   end if;
@@ -50,7 +50,7 @@ begin
  begin perform public.qy_binary('enable',jsonb_build_object('verified','yes','snapshot',r->'total','settings',r->'settings'));raise exception 'unverified activation';exception when raise_exception then if sqlerrm='unverified activation' then raise;end if;end;
  foreach i in array array[8,12,9,10,13,14] loop
   r:=public.qy_binary('admin');
-  select jsonb_build_object('invoice',z->>'invoice','gross',25000,'costs',500,'target',z->>'code','external','yes') into strict data from jsonb_array_elements(r->'sales') z where z->>'code'='qy'||(990000+i)::text;
+  select jsonb_build_object('invoice',z->>'invoice','gross',50000,'costs',500,'target',z->>'code','external','yes') into strict data from jsonb_array_elements(r->'sales') z where z->>'code'='qy'||(990000+i)::text;
   perform public.qy_binary('qualify',data);
   begin perform public.qy_binary('qualify',data);raise exception 'duplicate sale';exception when unique_violation then null;end;
   if i=12 then

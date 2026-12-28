@@ -12,7 +12,7 @@ begin
   if i>1 then
    perform set_config('request.jwt.claim.sub',x::text,true);
    if i=2 then insert into storage.objects(bucket_id,name) values('qy-campus',x::text||'/fee/'||x::text||'.pdf');end if;
-   perform public.qy_submit_invoice('{"full_name":"Test Learner","dob":"2000-05-02","phone":"12345678","country":"YE","confirmation":"yes","provider":"kuraimi","specialty":"DA","course":"أساسيات تحليل البيانات","usd":50,"reported":25000,"currency":"YER"}'::jsonb||case when i=2 then jsonb_build_object('fee_object',x::text||'/fee/'||x::text||'.pdf') else '{}'::jsonb end);
+   perform public.qy_submit_invoice('{"full_name":"Test Learner","dob":"2000-05-02","phone":"12345678","country":"YE","confirmation":"yes","provider":"kuraimi","specialty":"DA","course":"أساسيات تحليل البيانات","usd":100,"reported":50000,"currency":"YER"}'::jsonb||case when i=2 then jsonb_build_object('fee_object',x::text||'/fee/'||x::text||'.pdf') else '{}'::jsonb end);
    perform set_config('request.jwt.claim.sub',current_setting('test.admin'),true);
    update public.qy_course_requests set status='approved' where user_id=x;
   end if;

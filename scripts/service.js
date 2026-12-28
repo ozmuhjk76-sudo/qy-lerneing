@@ -11,6 +11,14 @@ export const authPost=(path,body)=>http('/auth/v1/'+path,{method:'POST',body});
 export const rest=(path,token,method='GET',body)=>http('/rest/v1/'+path,{method,token,body,headers:path.startsWith('rpc/')?{}:{Prefer:'return=representation'}});
 export const filter=uid=>'?user_id=eq.'+encodeURIComponent(uid);
 export const userInfo=token=>http('/auth/v1/user',{token});
+// Only the signed-in account's own role is readable under the qy_admins policy.
+export async function canManage(t,uid){
+ if(!uid||!t)return false;
+ try{
+  const roles=await rest('qy_admins'+filter(uid)+'&select=user_id',t);
+  return roles.length===1 && roles[0].user_id===uid;
+ }catch{return false;}
+}
 export const signIn=(email,password)=>authPost('token?grant_type=password',{email:email.trim().toLowerCase(),password});
 const memory=new Map(),refresh=new Map();
 function stored(role){if(memory.has(role))return memory.get(role);try{return JSON.parse(sessionStorage.getItem('qy:'+role)||'null');}catch{return null;}}
@@ -25,7 +33,9 @@ export async function token(role){
  if(!refresh.has(role))refresh.set(role,authPost('token?grant_type=refresh_token',{refresh_token:old.refresh_token}).then(s=>{if(stored(role)?.access_token!==old.access_token)throw Object.assign(Error('تغيّرت الجلسة.'),{status:401});return save(role,s).access_token;}).catch(e=>{if([400,401,403].includes(e.status)&&stored(role)?.access_token===old.access_token){save(role,null);e.status=401;}throw e;}).finally(()=>refresh.delete(role)));
  return refresh.get(role);
 }
-export async function logout(role){const old=stored(role);save(role,null);if(old)await http('/auth/v1/logout?scope=local',{method:'POST',token:old.access_token}).catch(()=>{});}
+export async function logout(role){
+ if(role==='student'&&has('admin'))await logout('admin');
+ const old=stored(role);save(role,null);if(old)await http('/auth/v1/logout?scope=local',{method:'POST',token:old.access_token}).catch(()=>{});}
 export async function member(uid,inviter,t){
  const q='qy_members'+filter(uid)+'&select=member_no,inviter_code';const found=await rest(q,t);if(found[0])return found[0];
  try{return (await rest('qy_members',t,'POST',{user_id:uid,inviter_code:/^qy[0-9]{4,12}$/.test(inviter||'')?inviter:null}))[0];}catch(e){if(e.status!==409)throw e;const existing=(await rest(q,t))[0];if(!existing)throw e;return existing;}
@@ -39,4 +49,3 @@ export async function upload(bucket,uid,name,file,t){
 export async function submitRow(table,uid,values,t){try{await rest(table,t,'POST',{user_id:uid,...values});}catch(e){if(e.status!==409)throw e;const saved=await rest(table+filter(uid)+'&select=user_id',t);if(!saved.length)throw e;}}
 export async function notify(t,event){const r=await fetch(PRODUCTION+'/api/registration-notify?event='+event,{method:'POST',headers:{Authorization:'Bearer '+t},cache:'no-store'});if(!r.ok)throw Error('تعذّر تأكيد إشعار الإدارة. طلبك محفوظ.');}
 export const partnerCall=(action,body={},t)=>http('/functions/v1/qy-partner-auth',{method:'POST',token:t,body:{action,...body}});
-
