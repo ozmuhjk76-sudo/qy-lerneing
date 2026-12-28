@@ -11,8 +11,9 @@ async function rpc(db,name,args){
  return data;
 }
 const invalid={error:'رقم العضوية أو كلمة مرور الشريك غير صحيحة.'};
-const ineligible={error:'أنشئ عضوية مجانية وفعّل بريدك أولاً.'};
+const ineligible={error:'يلزم اعتماد دفع 100 دولار للدورة قبل تفعيل الشراكة.'};
 async function single(q){const {data,error}=await q.maybeSingle();if(error)throw error;return data;}
+const paid=(db,who)=>rpc(db,'qy_paid_partner',{who});
 const member=(db,uid)=>single(db.from('qy_members').select('member_no').eq('user_id',uid));
 const linked=(db,uid)=>single(db.from('qy_partner_credentials').select('partner_auth_id').eq('user_id',uid));
 export function makeHandler(makeClients){
@@ -39,9 +40,9 @@ export function makeHandler(makeClients){
      const report=await rpc(admin,'qy_network_admin',{p_admin:u.id,p_page:pageNumber(b.page)});
      return report?out(report):out({error:'الدخول مخصص للإدارة.'},403);
     }
-    if(b.action==='eligibility'){if(u.app_metadata?.qy_partner_only)return out(ineligible,403);const [m,l]=await Promise.all([member(admin,u.id),linked(admin,u.id)]);return out({eligible:Boolean(m),activated:Boolean(l),member:m?codeOf(m.member_no):null});}
+    if(b.action==='eligibility'){if(u.app_metadata?.qy_partner_only)return out(ineligible,403);const [m,l]=await Promise.all([member(admin,u.id),linked(admin,u.id)]);return out({eligible:Boolean(m)&&await paid(admin,u.id),activated:Boolean(l),member:m?codeOf(m.member_no):null});}
     if(!u.app_metadata?.qy_partner_only)return out(invalid,403);const l=await single(admin.from('qy_partner_credentials').select('user_id').eq('partner_auth_id',u.id));
-    if(!l)return out(ineligible,403);const m=await member(admin,l.user_id);if(!m)return out(ineligible,403);
+    if(!l||!await paid(admin,l.user_id))return out(ineligible,403);const m=await member(admin,l.user_id);if(!m)return out(ineligible,403);
     if(b.action==='renew'){
      if(!ticketPattern.test(b.ticket||''))return out(closed,400);
      const renewed=await rpc(admin,'qy_renew_branch',{p_owner:l.user_id,p_ticket:b.ticket});
@@ -63,7 +64,7 @@ export function makeHandler(makeClients){
    if(b.action==='activate'){
     const email=String(b.email||'').trim().toLowerCase(),otp=String(b.otp||'').replace(/\s/g,'').replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
     const {data,error}=await client.auth.verifyOtp({email,token:otp,type:'email'});if(error||!data?.user||data.user.app_metadata?.qy_partner_only)return out({error:'تعذّر التحقق من الرمز. استخدم أحدث رسالة.'},401);
-    const uid=data.user.id,[m,l]=await Promise.all([member(admin,uid),linked(admin,uid)]);if(!m)return out(ineligible,403);if(l)return out({error:'حساب الشريك مفعّل مسبقاً.'},409);
+    const uid=data.user.id,[m,l]=await Promise.all([member(admin,uid),linked(admin,uid)]);if(!m||!await paid(admin,uid))return out(ineligible,403);if(l)return out({error:'حساب الشريك مفعّل مسبقاً.'},409);
     const {data:created,error:createError}=await admin.auth.admin.createUser({email:alias(uid),password,email_confirm:true,app_metadata:{qy_partner_only:true}});if(createError||!created?.user)return out({error:'تعذر إنشاء حساب الشريك.'},400);
     const {error:writeError}=await admin.from('qy_partner_credentials').insert({user_id:uid,partner_auth_id:created.user.id});if(writeError){await admin.auth.admin.deleteUser(created.user.id);return out({error:'تعذّر ربط العضوية.'},500);}
     return out({ok:true,member:codeOf(m.member_no)});
@@ -71,7 +72,7 @@ export function makeHandler(makeClients){
    const code=normalize(b.member);if(!/^qy[0-9]{4,12}$/.test(code))return out(invalid,401);
    const m=await single(admin.from('qy_members').select('user_id').eq('member_no',Number(code.slice(2))));const uid=m?.user_id||'00000000-0000-0000-0000-000000000000';
    const {data,error}=await client.auth.signInWithPassword({email:alias(uid),password});if(error||!m||!data?.session||!data.user?.app_metadata?.qy_partner_only)return out(invalid,401);
-   const l=await linked(admin,uid);if(!l||l.partner_auth_id!==data.user.id)return out(invalid,401);
+   const l=await linked(admin,uid);if(!l||l.partner_auth_id!==data.user.id||!await paid(admin,uid))return out(invalid,401);
    const {access_token,refresh_token,expires_at,expires_in}=data.session;return out({ok:true,member:codeOf(Number(code.slice(2))),session:{access_token,refresh_token,expires_at,expires_in}});
   }catch{return out({error:'تعذر إتمام الطلب. أعد المحاولة.'},500);}
  };

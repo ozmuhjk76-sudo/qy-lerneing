@@ -25,6 +25,7 @@ class Query{
 const clients={admin:{from:name=>new Query(name),auth:{getUser:async token=>({data:{user:token==='student-token'?{id:'student-1'}:token==='partner-token'?{id:'partner-1',app_metadata:{qy_partner_only:true}}:null}}),admin:{createUser:async()=>{creating++;return {data:{user:{id:'partner-1'}}};},deleteUser:async()=>{}}}},client:{auth:{verifyOtp:async ({token})=>({data:{user:token==='12345678'?{id:'student-1'}:null}}),signInWithPassword:async({password})=>password==='sample partner password'?{data:{user:{id:'partner-1',app_metadata:{qy_partner_only:true}},session:{access_token:'partner-token',refresh_token:'refresh-example',expires_in:3600}}}:{error:'invalid'}}}};
 const fakeTicket='ee86babc-458a-4494-98ab-7d656f4bb5d9';
 clients.admin.rpc=async(name,args)=>{
+  if(name==='qy_paid_partner')return {data:base.qy_course_requests[0].status==='approved'};
   if(name==='qy_branch_invite')return {data:args.p_ticket===fakeTicket?{member:'qy0007',side:'right'}:null};
   if(name==='qy_renew_branch')return {data:args.p_owner==='student-1'&&args.p_ticket===fakeTicket};
   if(name==='qy_network_admin')return {data:null};
@@ -40,8 +41,9 @@ assert.equal((await call('eligibility',{},'student-token'))[1].activated,false);
 assert.equal((await call('office',{}))[0],401);
 base.qy_course_requests[0].status='pending';
 const activation={email:'learner@example.invalid',otp:'١٢٣٤٥٦٧٨',password:'sample partner password'};
-assert.equal((await call('eligibility',{},'student-token'))[1].eligible,true);assert.equal(creating,0);
-base.qy_course_requests[0].status='pending';
+assert.equal((await call('eligibility',{},'student-token'))[1].eligible,false);assert.equal(creating,0);
+assert.equal((await call('activate',activation))[0],403);assert.equal(creating,0);
+base.qy_course_requests[0].status='approved';
 assert.equal((await call('activate',activation))[1].member,'qy0007');assert.equal(creating,1);
 assert.equal((await call('activate',activation))[0],409);assert.equal(creating,1);
 assert.equal((await call('eligibility',{},'student-token'))[1].activated,true);
@@ -57,10 +59,10 @@ assert.equal((await call('renew',{ticket:fakeTicket},'student-token'))[0],403);
 assert.equal((await call('renew',{ticket:fakeTicket},'partner-token'))[0],200);
 assert.equal((await call('admin_network',{},'partner-token'))[0],403);
 assert.equal((await call('admin_network',{},'student-token'))[0],403);
-base.qy_course_requests[0].status='rejected';assert.equal((await call('office',{},'partner-token'))[0],200);
+base.qy_course_requests[0].status='rejected';assert.equal((await call('office',{},'partner-token'))[0],403);
 const res={headers:{},state:200,setHeader(k,v){this.headers[k]=v;},status(n){this.state=n;return this;},end(){return this;},json(){return this;}};
 await notify({method:'OPTIONS',headers:{origin:site}},res);assert.equal(res.state,204);assert.equal(res.headers['Access-Control-Allow-Origin'],site);
-console.log('Passed: curriculum and search, regional pricing, upload validation, two origins, optional activation without a sale, repeat activation, independent login, direct team and notification preflight.');
+console.log('Passed: curriculum and search, regional pricing, upload validation, two origins, payment-gated activation, repeat activation, independent login, direct team and notification preflight.');
 
 
 const {authPost,signIn,upload,submitRow,member:loadMember}=await import('../scripts/service.js');

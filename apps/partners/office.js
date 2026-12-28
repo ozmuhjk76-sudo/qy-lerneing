@@ -69,12 +69,12 @@ async function mountOffice(el,leave){
   try{r=await rpc('partner','desk',{focus,page});}
   catch(e){if([401,403].includes(e.status))return leave(tr('تحقّق من حالة العضوية وسجّل الدخول مجدداً.','Check membership status and sign in again.'));el.innerHTML=`<section class="container page">${btn(tr('إعادة المحاولة','Retry'),'data-retry')}</section>`;el.querySelector('[data-retry]').onclick=()=>draw();return;}
   if(!el.isConnected||seq!==cur)return;
-  const w=r.wallet,url=t=>location.origin+'/#register?invite='+encodeURIComponent(t);
+  const w=r.wallet;
   const leg=side=>{
    const x=r.legs?.[side]||{};
    return `<section class="panel"><h3>${side==='right'?tr('الفرع الأيمن','Right leg'):tr('الفرع الأيسر','Left leg')}</h3><strong class="leg-gross">${money(x.gross)}</strong>
     ${stat([[tr('النقاط','Points'),fmt(x.count)],[tr('المستخدمة','Used'),fmt(x.used)],[tr('المرحّلة','Carried'),fmt(x.remaining)]])}
-    ${r.links?.[side]?line(url(r.links[side]),tr('رابط المقعد المباشر','Direct seat link')):''}</section>`;
+    </section>`;
   };
   const locale=lang()?'en':'ar';
   el.innerHTML=`<section class="container page binary" dir="${lang()?'ltr':'rtl'}" lang="${locale}">
@@ -82,10 +82,9 @@ async function mountOffice(el,leave){
   <header class="binary-banner"><div><small>${tr('مكتب الشريك','Partner office')} · <bdi>${esc(r.code)}</bdi></small><h1>${esc(r.rank)}</h1>
   <p>${tr('مبيعات الفريق','Team volume')} ${money(r.amount)} · ${tr('مبيعات مباشرة','Direct sales')} ${fmt(r.direct)}</p></div>
   <div><small>${tr('المتاح للسحب','Available')}</small><strong>${money(Math.max(w.available,0))}</strong></div></header>
-  <section class="panel"><h2>${tr('رابطي التسويقي','My referral link')}</h2>
-  ${line(url(r.ticket),tr('تسجيل عميل أو شريك مع حفظ الإحالة','Customer or partner registration with attribution'))}
-  <p>${tr('العضوية مجانية. لا تُمنح نقاط عن التسجيل أو المشتريات الشخصية.','Free membership. No points for sign-ups or personal purchases.')}</p>
-  ${placement(r.referrals)}</section>
+  <section class="panel"><h2>${tr('رقم عضويتي','My member number')}</h2>
+  ${line(r.code,tr('شارك الرقم مع من تدعوه','Share this code with your invitees'))}
+  <p>${tr('يكتب الطالب رقمك عند التسجيل. يُحجز اليمين ثم اليسار ثم أقرب مقعد متاح. عند امتلاء الفريق تنتظر الإحالة فتح مقعد. لا عمولة على التسجيل.','Enter the code at registration. Placement fills right, left, then the closest available slot. Referrals wait when full. No commission for signing up.')}</p></section>
   <div class="binary-pair">${leg('right')}${leg('left')}</div>
   <section class="panel"><h2>${tr('الموازنة','Matching')}</h2><p>${r.live?tr('احتساب مفعّل','Accrual active'):tr('الأرقام للتجربة فقط. الاحتساب المالي متوقف.','Preview only. Accrual is off.')} · ${r.cadence==='week'?tr('تسوية أسبوعية','Weekly review'):tr('تسوية شهرية','Monthly review')}</p>
   ${r.targets.map((t,i)=>`<div class="binary-line"><strong>${r.stage>i?'✓ ':''}${tr('المرحلة','Stage')} ${fmt(i+1)}</strong><bdi>${fmt(t)} + ${fmt(t)}</bdi><span>${money(r.rates[i])}</span></div>`).join('')}

@@ -20,7 +20,7 @@ $('.skip').onclick=e=>{e.preventDefault();main.focus();main.scrollIntoView();};
 function sync(){const a=$('#account-link'),on=has('student');a.href=on?'/#student':'/#login';a.querySelector('span').textContent=on?'حسابي':'تسجيل الدخول';}
 window.addEventListener('qy-session',sync);
 const {campus,content,...publicRoutes}=urls;
-const labels={...publicRoutes,join:'عضوية شريك مجانية',trial:'تجربة الدورات',home:'مسارات التعلّم المهني',catalog:'دليل المسارات',login:'دخول الطالب',register:'إنشاء حساب',student:'بوابة الطالب',classroom:'الدورة التعليمية',partner:'بوابة الشركاء',about:'عن الأكاديمية',help:'مركز المساعدة',recover:'استعادة كلمة المرور',reset:'كلمة المرور الجديدة',privacy:'الخصوصية',pricing:'رسوم الدورة',opportunity:'برنامج الشركاء'};
+const labels={...publicRoutes,join:'التسجيل في دورة',trial:'تجربة الدورات',home:'مسارات التعلّم المهني',catalog:'دليل المسارات',login:'دخول الطالب',register:'إنشاء حساب',student:'بوابة الطالب',classroom:'الدورة التعليمية',partner:'بوابة الشركاء',about:'عن الأكاديمية',help:'مركز المساعدة',recover:'استعادة كلمة المرور',reset:'كلمة المرور الجديدة',privacy:'الخصوصية',pricing:'رسوم الدورة',opportunity:'برنامج الشركاء'};
 let seq=0;
 async function render(focus=false){
  const ticket=++seq;sync();closeMenu();if(dialog.open)dialog.close();const [raw,params='']=location.hash.slice(1).split('?'),q=new URLSearchParams(params);
@@ -44,7 +44,7 @@ async function render(focus=false){
  if(track)return detail(el,track.id);switch(route){
  case 'trial':return (await import('./trial.js')).trial(el);
  case 'catalog':return catalog(el,q.get('q')||'');case 'about':case 'help':case 'pricing':case 'privacy':case 'opportunity':return info(el,route);
- case 'join':await signup(el,q.get('invite'),false,true);break;case 'register':await signup(el,q.get('invite'));break;case 'recover':return recover(el);case 'reset':return reset(el);case 'login':return studentLogin(el);case 'student':await student(el);break;case 'classroom':await classroom(el);break;case 'partner':await partner(el,openActivation);break;default:missing(el);}
+ case 'join':await signup(el);break;case 'register':await signup(el,q.get('invite'));break;case 'recover':return recover(el);case 'reset':return reset(el);case 'login':return studentLogin(el);case 'student':await student(el);break;case 'classroom':await classroom(el);break;case 'partner':await partner(el,openActivation);break;default:missing(el);}
  }catch(e){if(ticket!==seq)return;if(e.status===401&&(['student','classroom','faculty','faculty-register','faculty-login','live','support','room'].includes(route))){save('student',null);studentLogin(el,route.startsWith('faculty')||route==='room'?'faculty':['live','support'].includes(route)?route:'student');msg(el.querySelector('[role=status]'),'انتهت الجلسة. سجّل الدخول مجدداً.',true);return;}
  el.innerHTML=`<section class="container narrow section"><h1>تعذر تحميل الصفحة</h1><p role="alert">${esc(e.message)}</p><div class="actions"><button class="btn primary" id="retry">إعادة المحاولة</button>${link('/#home','الرئيسية','outline')}</div></section>`;el.querySelector('#retry').onclick=()=>render();}
 }

@@ -9,22 +9,22 @@ begin
   x:=gen_random_uuid();perform set_config('test.p'||i,x::text,true);
   insert into auth.users(id,raw_user_meta_data) values(x,'{}');
   insert into public.qy_members(user_id,member_no) overriding system value values(x,990000+i);
-  if i<8 then
-   alias_id:=gen_random_uuid();perform set_config('test.alias'||i,alias_id::text,true);
-   insert into auth.users(id,raw_app_meta_data) values(alias_id,'{"qy_partner_only":true}');
-   insert into public.qy_partner_credentials(user_id,partner_auth_id) values(x,alias_id);
-  end if;
   if i>1 then
    insert into qy_network.referrals(customer,referrer) values(x,current_setting('test.p1')::uuid);
    if i<>8 then update qy_network.branches set student_id=x where sponsor_id=current_setting('test.p'||(i/2))::uuid and side=case when i%2=0 then 'left' else 'right' end;end if;
   end if;
-  if i>=8 then
+  if i>=1 then
    insert into public.qy_identity_requests(user_id,id_type,id_number) values(x,'passport','qa-only');
    insert into storage.objects(bucket_id,name) values('qy-identity',x::text||'/id.jpg'),('qy-identity',x::text||'/selfie.jpg'),('qy-receipts',x::text||'/receipt.jpg');
    perform set_config('request.jwt.claim.sub',x::text,true);
    perform public.qy_submit_invoice('{"full_name":"Test Customer","dob":"2000-05-02","phone":"12345678","country":"YE","confirmation":"yes","provider":"kuraimi","specialty":"DA","course":"أساسيات تحليل البيانات","usd":100,"reported":50000,"currency":"YER"}');
    perform set_config('request.jwt.claim.sub',a::text,true);
    update public.qy_course_requests set status='approved' where user_id=x;
+  end if;
+  if i<8 then
+   alias_id:=gen_random_uuid();perform set_config('test.alias'||i,alias_id::text,true);
+   insert into auth.users(id,raw_app_meta_data) values(alias_id,'{"qy_partner_only":true}');
+   insert into public.qy_partner_credentials(user_id,partner_auth_id) values(x,alias_id);
   end if;
  end loop;
 end $$;
