@@ -77,7 +77,18 @@ begin
  perform set_config('request.jwt.claim.sub',current_setting('test.boss'),true);
  perform public.qy_binary('settle','{"verified":"yes"}');
  perform set_config('request.jwt.claim.sub',current_setting('test.alias1'),true);
- args:=jsonb_build_object('id',rid,'beneficiary','Demo','country','YE','method','bank','amount',20000);
+ args:=jsonb_build_object('id',rid,'beneficiary','Demo','country','YE','method','kuraimi','amount',20000);
+ begin perform public.qy_finance('request',args||'{"method":"mg"}'::jsonb);raise exception 'incompatible domestic method';exception when sqlstate 'QY003' then null;end;
+ begin perform public.qy_finance('request',args||'{"country":"SA"}'::jsonb);raise exception 'incompatible foreign method';exception when sqlstate 'QY003' then null;end;
+ begin perform public.qy_finance('request',args||'{"country":"ZZ","method":"wu"}'::jsonb);raise exception 'unknown country';exception when sqlstate 'QY003' then null;end;
+ begin
+  if public.qy_finance('request',args||'{"country":"SA","method":"wu"}'::jsonb)->>'ok' is distinct from 'true' then raise exception 'wu';end if;
+  raise exception using errcode='QT001';
+ exception when sqlstate 'QT001' then null;end;
+ begin
+  if public.qy_finance('request',args||'{"country":"AE","method":"mg"}'::jsonb)->>'ok' is distinct from 'true' then raise exception 'mg';end if;
+  raise exception using errcode='QT001';
+ exception when sqlstate 'QT001' then null;end;
  if public.qy_finance('request',args)->>'ok' is distinct from 'true' or public.qy_finance('request',args)->>'ok' is distinct from 'true' then raise exception 'withdrawal';end if;
  if public.qy_finance('wallet')->'balance'->>'available'<>'8000' then raise exception 'hold';end if;
  perform set_config('request.jwt.claim.sub',current_setting('test.boss'),true);

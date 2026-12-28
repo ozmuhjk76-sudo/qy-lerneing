@@ -1,10 +1,7 @@
-import {countries,statusText} from '../../scripts/data.js';
+import {locations,providerName,countryLabel} from './routes.js';
+import {statusText} from '../../scripts/data.js';
 import {esc,field,opts,bind,msg,feedback} from '../../scripts/ui.js';
 import {token,rest} from '../../scripts/service.js';
-const locations=[['YE','اليمن'],...countries.slice(2,-1).map(x=>x.slice(0,2))];
-const providers={kuraimi:'بنك الكريمي',wu:'ويسترن يونيون',mg:'موني جرام'};
-function providerName(p){return Object.hasOwn(providers,p)?providers[p]:p;}
-const countryLabel=c=>locations.find(x=>x[0]===c)?.[1];
 const countryField=(selected='')=>`<label class="field">دولة التحويل إلى اليمن<select name="country" required>${opts([['','اختر الدولة'],...locations],selected)}</select></label>`;
 const birthday=()=>field('تاريخ الميلاد','dob','date',`required min="1900-01-01" max="${new Date(Date.now()+10800000).toISOString().slice(0,10)}" autocomplete="bday"`);
 const nameField=(value='')=>field('الاسم كما في وثيقة الهوية','full_name','text',`value="${esc(value)}" minlength="2" maxlength="150" required`);
@@ -24,13 +21,25 @@ function wireRoutes(form,manager=false){
  const {country,provider}=form.elements,box=form.querySelector('[data-instructions]');
  const controls=form.querySelector('[data-controls]');
  let revision=0,rows=[];
+ const preview=form.querySelector('[data-preview]');
+ function showDraft(){
+  if(!preview)return;
+  const current=rows.find(r=>r.provider===provider.value);
+  const content=form.elements.instructions.value.trim();
+  preview.textContent=current?countryLabel(country.value)+' · '+providerName(current.provider)+'\n'+(form.elements.enabled.checked?(content||'أدخل بيانات الاستلام المعتمدة أعلاه.'):'ستظهر وسيلة التحويل فقط، دون بيانات المستفيد.'):'';
+ }
+ if(preview){
+  form.elements.instructions.oninput=showDraft;
+  form.elements.enabled.onchange=showDraft;
+ }
  function select(){
   const row=rows.find(r=>r.provider===provider.value);
   if(controls)controls.hidden=!row;
-  if(!row){box.textContent=manager?'اختر الدولة لعرض الوسائل الخاصة بها.':'';return;}
+  if(!row){if(preview)preview.textContent='';box.textContent=manager?'اختر الدولة لعرض الوسائل الخاصة بها.':'';return;}
   if(manager){
    form.elements.instructions.value=row.instructions||'';
    form.elements.enabled.checked=row.enabled;
+   showDraft();
    box.textContent=row.enabled?'تظهر التعليمات للطلاب في هذه الدولة.':'التعليمات متوقفة لهذه الدولة.';
   }else box.textContent=row.enabled?row.instructions:'';
  }
@@ -50,20 +59,33 @@ function wireRoutes(form,manager=false){
  provider.onchange=select;
  country.onchange=()=>{if(!manager&&form.elements.currency)form.elements.currency.value='';loadRoutes();};
  loadRoutes();
+ return data=>{
+  const row=rows.find(r=>r.provider===data.provider);
+  if(country.value!==data.country||!row)return;
+  row.enabled=data.enabled==='yes';
+  row.instructions=data.instructions.trim();
+  for(const option of provider.options)if(option.value===row.provider)option.textContent=providerName(row.provider)+(row.enabled?' · متاحة':' · متوقفة');
+  if(provider.value===data.provider)select();
+ };
 }
 function managePayments(root){
  root.innerHTML=`<p>الوجهة هي اليمن. خصّص تعليمات الكريمي لليمن، وويسترن يونيون وموني جرام لكل دولة أخرى على حدة. تفعيل التعليمات لا يربط حساباً مصرفياً ولا يؤكد استلام الأموال.</p>
  <form class="stack"><div class="pair">${countryField('YE')}${routeFields}</div><div class="bill-note" data-instructions></div>
  <div class="stack" data-controls hidden><label class="field">تعليمات للطلاب واسم المستفيد الرسمي<textarea name="instructions" maxlength="800" rows="4" placeholder="أدخل فقط تفاصيل الاستلام المسموح بمشاركتها، دون كلمات مرور أو رموز."></textarea></label>
  <label class="check"><input type="checkbox" name="enabled" value="yes">تحققت من قبول الرسوم التعليمية من هذه الدولة وأريد عرض التعليمات للطلاب.</label>
+ <section class="note"><strong>معاينة قبل الحفظ · للطالب والمدرّس</strong><p data-preview style="white-space:pre-wrap;overflow-wrap:anywhere" dir="auto"></p></section>
  <button type="submit" class="btn primary">حفظ وسيلة التحويل</button></div>${feedback}</form>`;
  const form=root.querySelector('form');
- wireRoutes(form,true);
+ const saved=wireRoutes(form,true);
  bind(form,async(d,out)=>{
   const data=Object.fromEntries(d);
   if(data.enabled&&data.instructions.trim().length<10)throw Error('اكتب تعليمات استلام واضحة قبل التفعيل.');
   data.enabled=data.enabled||'no';
-  await rpc('admin','configure',data);
+  if(!data.provider||!data.country)throw Error('اختر الدولة ووسيلة التحويل.');
+  const lock=[form.elements.instructions,form.elements.enabled,form.elements.country,form.elements.provider];
+  lock.forEach(control=>control.disabled=true);
+  try{await rpc('admin','configure',data);saved(data);}
+  finally{lock.forEach(control=>control.disabled=false);}
   msg(out,`حُفظت إعدادات ${providerName(data.provider)} · ${countryLabel(data.country)}.`);
   if(form.elements.country.value===data.country&&form.elements.provider.value===data.provider)form.querySelector('[data-instructions]').textContent=data.enabled==='yes'?'تم تفعيل التعليمات.':'تم إيقاف التعليمات.';
  });

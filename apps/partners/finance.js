@@ -1,3 +1,4 @@
+import {countryLabel,providerName,receivingFields,wireReceiving,receivingMethods} from '../billing/routes.js';
 import {translate} from './locale.js';
 import {token,rest} from '../../scripts/service.js';
 import {esc,field,bind,msg,feedback} from '../../scripts/ui.js';
@@ -15,11 +16,11 @@ async function request(role,operation,payload){
 function stats(values){
  return '<div class="net-stats">'+values.map(([label,value])=>'<article><span>'+label+'</span><strong>'+num(value)+' <small>ر.ي</small></strong></article>').join('')+'</div>';
 }
-function claim(row,admin){
+function claim(row,admin,english){
  const review=admin&&['approved','pending'].includes(row.status);
  const choices=row.status==='pending'?[['approved','اعتماد الطلب'],['rejected','رفض الطلب']]:[['paid','توثيق تحويل منفّذ'],['rejected','رفض الطلب']];
  return `<article class="request"><div class="row"><h3>${cash(row.amount)}</h3><span class="pill">${states[row.status]}</span></div>
- <p><bdi>${esc(row.code)}</bdi> · ${esc(row.beneficiary)} · ${esc(row.country)} · ${esc(row.method)}</p>
+ <p><bdi>${esc(row.code)}</bdi> · ${esc(row.beneficiary)} · ${esc(countryLabel(row.country,english)||row.country)} · ${esc(providerName(row.method,english))}</p>
  <small>${day(row.created_at)}</small>
  ${row.reference?'<p>'+esc(row.reference)+'</p>':''}
  ${review?`<div class="actions">${choices.map(([status,label])=>'<button class="btn outline" data-review="'+status+'" data-id="'+esc(row.id)+'">'+label+'</button>').join('')}</div>`:''}</article>`;
@@ -53,17 +54,20 @@ export async function mountFinance(root,role,english=false){
    const form=canRequest?`<details><summary>تقديم طلب سحب</summary><form class="stack">
     ${field('المبلغ بالريال اليمني','amount','number','min="1" max="'+wallet.available+'" step="1" required')}
     ${field('اسم المستفيد كما في الهوية','beneficiary','text','minlength="3" maxlength="150" required')}
-    <div class="pair">${field('بلد الاستلام','country','text','minlength="2" maxlength="80" required')}${field('البنك أو شركة الحوالة','method','text','minlength="2" maxlength="120" required')}</div>
+    ${receivingFields(english)}
     <small>يُحجز المبلغ إلى حين مراجعة الإدارة. تواصل مع الإدارة لتأكيد بيانات الاستلام.</small><button type="submit" class="btn primary">إرسال الطلب</button>${feedback}</form></details>`:'';
    const summary=wallet?stats([['المتاح للسحب',Math.max(wallet.available,0)],['محجوز للطلبات',wallet.held],['تم تحويله',wallet.paid]])+form+'<h3>طلبات السحب</h3>':'';
-   const render=view==='audit'?history:['members','partners'].includes(view)?member:r=>claim(r,admin);
+   const render=view==='audit'?history:['members','partners'].includes(view)?member:r=>claim(r,admin,english);
    body.innerHTML=summary+(data.rows.length?data.rows.slice(0,20).map(render).join(''):'<p class="net-empty">لا توجد سجلات هنا بعد.</p>')+
     `<div class="net-pager">${page?'<button class="btn outline" data-turn="-1">السابق</button>':''}${data.rows.length>20?'<button class="btn outline" data-turn="1">التالي</button>':''}</div>`;
    if(english)translate(body);
    if(canRequest){
     const id=crypto.randomUUID();
-    bind(body.querySelector('form'),async d=>{
+    const form=body.querySelector('form');
+    wireReceiving(form,english);
+    bind(form,async d=>{
      const input=Object.fromEntries(d);
+     if(!receivingMethods(input.country).includes(input.method))throw Error(english?'Check the country and method.':'راجع الدولة ووسيلة الاستلام.');
      await request(role,'request',{...input,id,amount:Number(input.amount)});
      page=0;await draw('تم استلام طلب السحب.');
     });

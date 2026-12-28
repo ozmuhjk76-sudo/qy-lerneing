@@ -1,10 +1,43 @@
 import {rpc,graph,wire,tr,lang,money,fmt,btn,linkBtn,stat,placement,send} from './office.js';
+import {project} from './projection.js';
 import {mountFinance} from './finance.js';
 import {esc,opts,field} from '../../scripts/ui.js';
 const number=(label,k,v='',min=0,max=1000000000000)=>field(label,k,'number',`required min="${min}" max="${max}" step="1" value="${esc(v)}"`);
 const hidden=(k,v)=>`<input type="hidden" name="${k}" value="${esc(v)}">`;
 const approve=label=>`<label class="check"><input name="verified" type="checkbox" required value="yes">${label}</label>`;
 const form=(op,fields,label)=>`<form data-op="${op}" class="stack">${fields}${send(label)}</form>`;
+function previewBudget(el,c){
+ const area=el.querySelector('[data-scenario]');
+ area.innerHTML=`<summary>${tr('محاكاة ميزانية العمولات','Commission budget simulator')}</summary>
+ <p>${tr('ماذا يتبقى من رسوم الدورات بعد التكلفة والعمولات؟ أدخل مبالغ بالريال اليمني لتجربة الخطة المحفوظة. لا تُحفظ القيم ولا تُفعّل أي دفعات.','Enter YER amounts to model the saved plan. These inputs are never saved and do not activate payments.')}</p>
+ <p><bdi>${fmt(c.first_n)} + ${fmt(c.first_n)}</bdi> · ${money(c.first_pay)} &nbsp; / &nbsp; <bdi>${fmt(c.second_n)} + ${fmt(c.second_n)}</bdi> · ${money(c.second_pay)} ${tr('إضافية','additional')}</p>
+ <form class="stack"><div class="pair">
+ ${number(tr('قيمة المبيعة الواحدة بالريال','Gross per sale in YER'),'gross','',1,1e9)}
+ ${number(tr('التكلفة لكل مبيعة بالريال','Cost per sale in YER'),'cost','',0,1e9)}
+ ${number(tr('سقف افتراضي من صافي المبيعة %','Simulated cap on net sales %'),'pct',c.cap_pct,0,99)}
+ ${number(tr('احتياطي إجمالي بالريال','Total reserve in YER'),'reserve',c.reserve??0)}
+ </div><button type="submit" class="btn primary">${tr('احسب النتائج','Calculate')}</button></form>
+ <p class="soft">${tr('نفترض شجرة مكتملة بالترتيب من أعلى إلى أسفل، ومبيعة مستقلة لعميل خارجي في كل مقعد شاغر. يتشارك جميع المستويات سقف كل مبيعة. تتغير النتيجة باختلاف ترتيب المبيعات والاسترداد وتوزيع الفريق.','Assumes a breadth-first tree with one retail customer in each open slot. All levels share each sale’s cap. Timing, refunds and tree shape can change results.')}</p>
+ <div aria-live="polite" data-estimates></div>`;
+ const output=area.querySelector('[data-estimates]'),form=area.querySelector('form');
+ form.oninput=()=>output.replaceChildren();
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const val=key=>Number(form.elements[key].value);
+  try{
+   const rows=[100,1000,10000].map(n=>project(n,val('gross'),val('cost'),val('pct'),val('reserve'),c));
+   output.innerHTML=`<p class="note">${tr('أقصى مساهمة للمبيعة الواحدة','Cap per sale')} · ${money(rows[0].limit)}</p>`+
+    rows.map(r=>`<article class="request"><h3>${fmt(r.n)} ${tr('شريك','partners')} · ${fmt(r.sales)} ${tr('مبيعة','sales')}</h3>`+
+     stat([[tr('الصافي قبل العمولات','Net before commissions'),money(r.net)],
+     [tr('ميزانية العمولات','Total cap'),money(r.budget)],[tr('العمولات المموّلة','Funded commissions'),money(r.payouts)],
+     [tr('مكافآت لم يغطّها السقف','Unfunded milestones'),money(r.unfunded)],
+     [tr('المتبقي بعد الاحتياطي','After payouts and reserve'),money(r.remaining)],
+     [tr('المتبقي عند استنفاد السقف','After full cap and reserve'),money(r.worst)]])+
+     `<p>${tr('المرحلة الأولى','Stage one')} · ${fmt(r.first)} &nbsp; ${tr('المرحلة الثانية','Stage two')} · ${fmt(r.second)}</p></article>`).join('')+
+     `<p>${tr('المكافآت غير المموّلة حساب افتراضي وليست رصيدًا مستحقًا.','Unfunded milestones do not represent payable balances.')}</p>`;
+  }catch{output.textContent=tr('تحقق من الأرقام وقابلية تقسيم المكافآت.','Check inputs and reward divisibility.');}
+ };
+}
 function sale(x){
  const head=`<bdi>${esc(x.code)}</bdi> · ${esc(x.course)} · #${esc(x.invoice)}`;
  const info=`<p>${tr('المُحيل','Referrer')} ${esc(x.referrer||'—')} · ${tr('الأب','Parent')} ${esc(x.parent||'—')} · ${esc(x.side||'—')}</p>`;
@@ -38,6 +71,7 @@ async function manager(el){
    <section class="panel"><h2>${tr('مالية المبيعات المؤهلة','Qualified sales')}</h2>
    ${stat([[tr('عدد المبيعات','Sales'),fmt(t.sales)],[tr('الإيراد','Revenue'),money(t.gross)],[tr('المصروفات','Expenses'),money(t.costs)],[tr('صافي الإيراد','Net'),money(t.net)],[tr('الميزانية القصوى','Budget'),money(t.budget)],[tr('إجمالي العمولات','Total awards'),money(t.liability)],[tr('معلّقة','Pending'),money(t.pending)],[tr('مستحقات بعد المدفوع','Outstanding'),money(t.liability-t.paid+t.debt)],[tr('محجوز','Held'),money(t.held)],[tr('مسحوب','Paid'),money(t.paid)],[tr('عجز','Deficit'),money(t.debt)],[tr('متبقٍ بعد الاحتياطي','After reserve'),money(t.retained)]])}</section>
    <details class="panel"><summary>${tr('مراجعة المبيعات والاسترداد','Sales & refunds')} · ${r.sales.length}</summary>${r.sales.map(sale).join('')}</details>
+   <details class="panel" data-scenario></details>
    <details class="panel"><summary>${tr('العمولات والتسوية','Commissions & settlement')}</summary>
    <p>${tr('المرحلتان تراكميتان. يلزم أن تنقسم المكافأة بالتساوي على مبيعات كل مرحلة. نسبة السقف تطبّق على صافي كل مبيعة عبر جميع المستويات.','Cumulative targets. Each incremental reward must split evenly among the new sales. The net cap applies across all levels.')}</p>
    ${c.live?form('pause','',tr('إيقاف الاحتساب','Pause accrual')):form('configure',`<div class="pair">
@@ -53,6 +87,7 @@ async function manager(el){
    ${r.partners.map(x=>`<div class="binary-line">${btn(x.code,`data-focus="${esc(x.code)}"`)}<span>${tr('المحيل','Sponsor')} ${esc(x.referrer||'—')} · ${tr('الأب','Parent')} ${esc(x.parent||'—')}</span>${form('status',hidden('target',x.code)+hidden('active',!x.active),x.active?tr('تعليق','Suspend'):tr('تفعيل','Resume'))}</div>`).join('')}</details>
    ${graph(r,true)}
    <section data-cash></section></section>`;
+  previewBudget(el,c);
   const monitor=el.querySelector('[data-monitor]'),metrics=el.querySelector('[data-metrics]');
   async function list(page){
    try{
