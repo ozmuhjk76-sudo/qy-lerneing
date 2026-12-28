@@ -1,99 +1,110 @@
-import {mountFinance} from '../partners/finance.js';
-import {crumb,esc,feedback,ic,loading,msg} from '../../scripts/ui.js';
-import {partnerCall,token,logout} from '../../scripts/service.js';
-import {PRODUCTION} from '../../scripts/config.js';
-import {historyRows,num,pager,planExplorer,sideLabel,symbol,wirePlan} from '../partners/templates.js';
-
-const labels={open:'مقعد متاح',registered:'بانتظار طلب الدورة',pending:'الشراء قيد المراجعة',rejected:'لم يُعتمد الشراء',approved:'شراء معتمد'};
-function meter(name,amount,target){
-  return `<div class="net-meter"><span>الفرع ${name}</span><b>${num(amount)} من ${num(target)}</b><progress aria-label="تقدّم الفرع ${name}" value="${amount}" max="${target}"></progress></div>`;
-}
-function header(info){
-  const n=info.network,p=n.progress;
-  return `<section class="net-hero office-hero"><div class="net-lead"><p class="net-eyebrow">${symbol('branch',18)} برنامج شركاء أكاديمية QY</p><h1>مكتب الشريك</h1><p>عضويتك <bdi class="member-code">${esc(info.member)}</bdi></p></div>
-    <div class="balance-card"><span>${symbol('coins')} صافي العمولات المحتسبة</span><strong>${num(n.earned)} <small>ريال يمني</small></strong><span>المستويات المكتملة · ${num(n.level)}</span></div></section>
-    <div class="net-stats"><article><span>${ic('book')}الدورات المعتمدة في شجرتك</span><strong>${num(p.right+p.left)}</strong><p>يمين ${num(p.right)} <i></i> يسار ${num(p.left)}</p></article>
-    <article><span>${symbol('branch')}المستوى التالي</span><strong>${num(n.level+1)}</strong><p>اكتمال ${num(p.target)} في كل فرع</p></article>
-    <article><span>${symbol('coins')}مكافأة المستوى</span><strong>١٤٬٠٠٠ <small>ر.ي</small></strong><p>عن اكتمال التفرّع في الجهتين</p></article></div>`;
-}
-function branchCard(side,b,own){
- const available=own&&b.ticket&&b.state==='open';
- const canOpen=b.code&&(b.partner||b.expandable);
- return `<article class="branch-card ${side}"><div class="branch-label"><span>${symbol('branch',17)} الفرع ${side==='right'?'الأيمن':'الأيسر'}</span><i class="state-dot ${esc(b.state)}" aria-hidden="true"></i></div>
- <div class="branch-person">${ic(b.partner?'team':'user',22)}<div><b>${b.code?'<bdi>'+esc(b.code)+'</bdi>':b.state==='open'?'مقعد مفتوح':'طالب مسجّل'}</b><small>${esc(labels[b.state]||'قيد المراجعة')}</small></div></div>
- <div class="branch-actions">${available?`<button class="btn primary" data-copy="${side}">${symbol('link',16)} نسخ رابط ${sideLabel(side)}</button>`:''}
- ${canOpen?`<button class="net-text" data-focus="${esc(b.code)}">عرض التفرّع ${ic('chev',14)}</button>`:''}
- ${own&&b.ticket?`<button class="net-text subtle" data-renew="${side}">${available?'تجديد الرابط':'تحرير المقعد'}</button>`:''}</div></article>`;
-}
-function tree(info){
- const n=info.network;
- return `<div class="net-workgrid"><section class="net-panel family"><div class="net-heading"><span class="net-icon">${symbol('branch')}</span><div><h2>شجرة الفريق</h2><p>${n.own?'شارك رابط الجهة التي تريد دعوة طالب إليها.':'تستعرض الآن الفرعين المباشرين لهذه العضوية.'}</p></div></div>
- ${n.own?'':`<div class="tree-nav"><button class="net-text" data-focus="${esc(n.parent||info.member)}">الرجوع مستوى واحداً</button><button class="net-text" data-focus="${esc(info.member)}">العودة إلى شجرتي</button></div>`}
- <div class="tree-origin"><span class="tree-avatar">${symbol('crown',21)}</span><div><small>${n.own?'عضويتك':'عضوية الفريق'}</small><bdi>${esc(n.focus)}</bdi></div></div><div class="tree-wire" aria-hidden="true"></div>
- <div class="branch-pair">${branchCard('right',n.branches.right,n.own)}${branchCard('left',n.branches.left,n.own)}</div><div id="copy-fallback" hidden><label class="field">رابط الدعوة<input readonly dir="ltr" aria-label="رابط الدعوة للنسخ"></label></div>
- </section><section class="net-panel next-level"><span class="net-icon">${ic('compass',23)}</span><h2>تقدّم المستوى ${num(n.level+1)}</h2><p>الدورات المعتمدة في الأماكن المطلوبة لهذا المستوى.</p>
- ${meter('الأيمن',n.progress.nextRight,n.progress.target)}${meter('الأيسر',n.progress.nextLeft,n.progress.target)}
- <p class="net-note">تظهر مشتريات المستويات الأعمق في تقدّمها عندما يكتمل المستوى الحالي.</p></section></div>`;
-}
-function ledger(data,page){
- return `<section class="net-panel"><div class="net-heading"><span class="net-icon">${symbol('history')}</span><div><h2>سجل العمولات</h2><p>كل استحقاق أو تسوية عند تغيّر اعتماد شراء مؤهّل.</p></div></div>
- ${data.history.length?`<ul class="journal">${historyRows(data.history)}</ul>`:'<div class="net-empty">'+symbol('coins',27)+'<h3>لا توجد حركات حتى الآن</h3><p>يظهر أول استحقاق عند اعتماد دورة في الفرع الأيمن وأخرى في الفرع الأيسر.</p></div>'}
- ${pager('history',page,data.eventCount,10)}</section>`;
-}
-function direct(info){
- return `<section class="net-panel"><div class="net-heading"><span class="net-icon">${ic('team')}</span><div><h2>الدعوات برقم العضوية</h2><p>المسجّلون برقم دعوتك · ${num(info.total)}. تُحدَّد جهة الدعوة من رابط الفرع عند التسجيل.</p></div></div>
- ${info.team.length?`<ul class="direct-list">${info.team.map(code=>`<li>${ic('user',17)}<bdi>${esc(code)}</bdi></li>`).join('')}</ul>`:'<p class="net-empty">لم يُسجَّل طلاب برقم دعوتك حتى الآن.</p>'}${pager('direct',info.page,info.total,info.perPage)}</section>`;
-}
-
-export async function mountOffice(el,onSignOut){
- let info,focus=null,historyPage=0,directPage=0,tab='tree',serial=0;
- const tabs=[['tree','شجرة الفريق','branch'],['wallet','المحفظة','coins'],['history','سجل العمولات','history'],['direct','الدعوات','team'],['plan','طريقة الاحتساب','book']];
- const $=s=>el.querySelector(s);
- el.innerHTML=loading;
- function current(){
-   if(tab==='wallet')return '';
-   return tab==='tree'?tree(info):tab==='history'?ledger(info.network,historyPage):tab==='direct'?direct(info):planExplorer();
- }
- function draw(){
-   el.innerHTML=`<section class="container page partner-page"><div class="office-nav">${crumb('مكتب الشريك')}<div><button class="net-text" data-refresh>${symbol('history',16)} تحديث</button><button class="net-text" data-out>خروج</button></div></div>${header(info)}
-   <nav class="net-tabs" aria-label="أقسام مكتب الشريك">${tabs.map(([id,label,icon])=>`<button type="button" data-tab="${id}" aria-pressed="${tab===id}">${symbol(icon,18)}${label}</button>`).join('')}</nav>
-   ${feedback}<div id="net-body">${current()}</div></section>`;wirePlan(el);if(tab==='wallet')mountFinance($('#net-body'),'partner');
- }
- async function load(){
-   const id=++serial;
-   const result=await partnerCall('office',{focus,historyPage,page:directPage},await token('partner'));
-   if(!el.isConnected||id!==serial)return;
-   info=result;draw();
- }
- async function handleError(error){
-   if(!el.isConnected)return;
-   if([401,403].includes(error.status)){await onSignOut(error.message);return;}
-   const status=$('[role=status]');if(info&&status)msg(status,error.message,true);else throw error;
- }
- el.onclick=async event=>{
-   const b=event.target.closest('button');if(!b||b.disabled)return;
-   const d=b.dataset;
-   try{
-     if(b.closest('.money-view'))return;
-     if(d.out!==undefined){await logout('partner');await onSignOut();return;}
-     if(d.tab){tab=d.tab;draw();el.querySelector('[data-tab="'+tab+'"]').focus({preventScroll:true});return;}
-     if(d.copy){
-       const url=PRODUCTION+'/#register?invite='+encodeURIComponent(info.network.branches[d.copy].ticket);
-       try{await navigator.clipboard.writeText(url);msg($('[role=status]'),'تم نسخ رابط الفرع '+(d.copy==='right'?'الأيمن':'الأيسر')+'.');}
-       catch{const fallback=$('#copy-fallback');fallback.hidden=false;const entry=fallback.querySelector('input');entry.value=url;entry.focus();entry.select();msg($('[role=status]'),'اضغط مطولاً على الرابط لنسخه.');}return;
-     }
-     if(d.renew){
-       const branch=info.network.branches[d.renew],open=branch.state==='open';
-       const question=open?'تجديد رابط هذه الجهة؟ ستتوقف النسخة السابقة من الرابط.':'تحرير هذه الجهة؟ سيبقى حساب الطالب ودورته، وتُلغى صلته بهذا المقعد.';
-       if(!window.confirm(question))return;
-       b.disabled=true;
-       await partnerCall('renew',{ticket:branch.ticket},await token('partner'));await load();msg($('[role=status]'),'أصبح رابط الدعوة الجديد جاهزاً.');return;
-     }
-     if(d.page){if(d.page==='history')historyPage=Number(d.number);else directPage=Number(d.number);}
-     else if(d.focus){focus=d.focus===info.member?null:d.focus;}
-     else if(d.refresh===undefined)return;
-     b.disabled=true;await load();
-   }catch(error){await handleError(error);}finally{b.disabled=false;}
+import {rest,token,logout} from '../../scripts/service.js';
+import {esc,opts,bind,field,feedback} from '../../scripts/ui.js';
+import {mountFinance} from './finance.js';
+const lang=()=>{try{return localStorage.getItem('qy-locale')==='en';}catch{return false;}};
+const tr=(a,b)=>lang()?b:a;
+const fmt=v=>Number(v||0).toLocaleString(lang()?'en-US':'ar-YE');
+const money=v=>fmt(v)+' '+tr('ر.ي','YER');
+const rpc=async(role,op,d={})=>rest('rpc/qy_binary',await token(role),'POST',{op,d});
+const btn=(label,props='',cls='outline')=>`<button type="button" class="btn ${cls}" ${props}>${esc(label)}</button>`;
+const linkBtn=()=>btn(tr('English','العربية'),'data-lang');
+const card=(label,val)=>`<div class="metric"><span>${esc(label)}</span><strong>${esc(val)}</strong></div>`;
+const stat=items=>`<div class="metrics">${items.map(x=>card(...x)).join('')}</div>`;
+function graph(data,boss=false){
+ const [root]=data.tree, rows=data.tree;
+ if(!root?.code)return '';
+ const node=code=>{
+  const child=rows.find(n=>n.code===code);
+  return child?`<button class="branch-node" type="button" data-focus="${esc(code)}"><small>${child.status==='partner'?tr('شريك','Partner'):tr('عضو','Member')}</small><bdi>${esc(code)}</bdi></button>`:`<span class="branch-node free">${tr('شاغر','Open')}</span>`;
  };
- try{await load();}catch(error){await handleError(error);}
+ const branch=side=>{
+  const child=rows.find(n=>n.code===root[side]);
+  return `<div class="branch-column"><span>${side==='left'?tr('اليسار','Left'):tr('اليمين','Right')}</span>${node(root[side])}
+  ${child?.status==='partner'?`<div class="sub-legs">${node(child.left)}${node(child.right)}</div>`:''}</div>`;
+ };
+ return `<section class="panel tree-box"><div class="row"><h2>${tr('الشجرة الثنائية','Binary tree')}</h2><div class="actions">
+ ${btn('−','data-zoom="-0.15" aria-label="Zoom out"')}${btn('+','data-zoom="0.15" aria-label="Zoom in"')}
+ ${data.parent?btn(tr('للأعلى','Up'),`data-focus="${esc(data.parent)}"`):''}${btn(tr('البداية','Home'),'data-focus=""')}</div></div>
+ <p>${tr('اختر رقم العضوية لتصفّح الفروع. يظهر رقم العضوية فقط حفاظاً على الخصوصية.','Choose a member number to explore. Team identities are private.')}</p>
+ <div class="tree-pan" dir="ltr"><div class="binary-tree">${node(root.code)}<div class="sub-legs">${branch('left')}${branch('right')}</div></div></div></section>`;
 }
+const line=(url,label)=>`<label class="field"><span>${label}</span><span class="promo-copy"><input dir="ltr" readonly value="${esc(url)}">${btn(tr('نسخ','Copy'),'data-copy')}</span></label>`;
+const send=(label)=>`<button type="submit" class="btn primary">${esc(label)}</button>${feedback}`;
+function placement(items=[],boss=false){
+ const available=items.filter(x=>!x.parent);
+ if(!boss&&!available.length)return '';
+ return `<form class="stack" data-op="place"><h3>${tr('تسكين عضو في مقعد شاغر','Place a member in an open slot')}</h3>
+ ${boss?field(tr('العضوية','Member'),'target','text','required dir=ltr placeholder="qy0002"')+field(tr('المُحيل عند غياب رابط موثّق','Referrer if no link recorded'),'referrer','text','dir=ltr placeholder="qy0001"'):`<label class="field">${tr('دعواتي غير المسكّنة','My unplaced referrals')}<select name="target" required>${opts(available.map(x=>[x.code,x.code]))}</select></label>`}
+ <div class="pair">${field(tr('العضو الأب','Parent ID'),'parent','text','required dir=ltr placeholder="qy0001"')}<label class="field">${tr('الفرع','Leg')}<select name="side">${opts([['right',tr('يمين','Right')],['left',tr('يسار','Left')]])}</select></label></div>
+ <small>${tr('الموقع ثابت بعد الحفظ. اختر عضواً داخل شجرتك.','Placement is permanent. Choose a parent in your tree.')}</small>${send(tr('تثبيت الموقع','Confirm placement'))}</form>`;
+}
+function wire(el,boss,draw){
+ const role=boss?'admin':'partner';
+ let zoom=1;
+ for(const b of el.querySelectorAll('[data-focus]'))b.onclick=()=>draw(b.dataset.focus);
+ for(const b of el.querySelectorAll('[data-zoom]'))b.onclick=()=>{
+  zoom=Math.max(.65,Math.min(2,zoom+Number(b.dataset.zoom)));
+  el.querySelector('.binary-tree').style.zoom=zoom;
+ };
+ el.querySelector('[data-lang]').onclick=()=>{try{localStorage.setItem('qy-locale',lang()?'ar':'en');}catch{}draw();};
+ for(const b of el.querySelectorAll('[data-copy]'))b.onclick=async()=>{
+  const f=b.previousElementSibling;f.select();
+  try{await navigator.clipboard.writeText(f.value);b.textContent=tr('نُسخ','Copied');}catch{b.textContent=tr('حدّد وانسخ','Select & copy');}
+ };
+ for(const f of el.querySelectorAll('form[data-op]'))bind(f,async d=>{
+  const op=f.dataset.op;
+  if(!confirm(tr('تأكيد حفظ هذا الإجراء؟','Confirm this action?')))return;
+  try{
+   await rpc(role,op,{...Object.fromEntries(d),...f.snapshot});
+  }catch{throw Error(tr('لم يُحفظ الإجراء. راجع الصلاحية والموقع والبيانات وحدّث الصفحة.','Not saved. Check permissions, placement and inputs, then refresh.'));}
+  await draw();
+ });
+}
+const eventLabel=kind=>({pending:'استحقاق معلّق',approved:'عمولة معتمدة',void:'إلغاء معلّق',reversal:'عكس عمولة','withdrawal.pending':'حجز سحب','withdrawal.paid':'توثيق الدفع','withdrawal.rejected':'فك حجز','withdrawal.approved':'اعتماد سحب'})[kind]||kind;
+async function mountOffice(el,leave){
+ let seq=0,page=0;
+ async function draw(focus=''){
+  const cur=++seq;
+  let r;
+  try{r=await rpc('partner','desk',{focus,page});}
+  catch(e){if([401,403].includes(e.status))return leave(tr('تحقّق من حالة العضوية وسجّل الدخول مجدداً.','Check membership status and sign in again.'));el.innerHTML=`<section class="container page">${btn(tr('إعادة المحاولة','Retry'),'data-retry')}</section>`;el.querySelector('[data-retry]').onclick=()=>draw();return;}
+  if(!el.isConnected||seq!==cur)return;
+  const w=r.wallet,url=t=>location.origin+'/#register?invite='+encodeURIComponent(t);
+  const leg=side=>{
+   const x=r.legs?.[side]||{};
+   return `<section class="panel"><h3>${side==='right'?tr('الفرع الأيمن','Right leg'):tr('الفرع الأيسر','Left leg')}</h3><strong class="leg-gross">${money(x.gross)}</strong>
+    ${stat([[tr('النقاط','Points'),fmt(x.count)],[tr('المستخدمة','Used'),fmt(x.used)],[tr('المرحّلة','Carried'),fmt(x.remaining)]])}
+    ${r.links?.[side]?line(url(r.links[side]),tr('رابط المقعد المباشر','Direct seat link')):''}</section>`;
+  };
+  const locale=lang()?'en':'ar';
+  el.innerHTML=`<section class="container page binary" dir="${lang()?'ltr':'rtl'}" lang="${locale}">
+  <div class="row"><a href="/#home" class="inline">QY LERNEING</a><div class="actions">${linkBtn()}${btn(tr('تحديث','Refresh'),'data-refresh')}${btn(tr('خروج','Sign out'),'data-exit')}</div></div>
+  <header class="binary-banner"><div><small>${tr('مكتب الشريك','Partner office')} · <bdi>${esc(r.code)}</bdi></small><h1>${esc(r.rank)}</h1>
+  <p>${tr('مبيعات الفريق','Team volume')} ${money(r.amount)} · ${tr('مبيعات مباشرة','Direct sales')} ${fmt(r.direct)}</p></div>
+  <div><small>${tr('المتاح للسحب','Available')}</small><strong>${money(Math.max(w.available,0))}</strong></div></header>
+  <section class="panel"><h2>${tr('رابطي التسويقي','My referral link')}</h2>
+  ${line(url(r.ticket),tr('تسجيل عميل أو شريك مع حفظ الإحالة','Customer or partner registration with attribution'))}
+  <p>${tr('العضوية مجانية. لا تُمنح نقاط عن التسجيل أو المشتريات الشخصية.','Free membership. No points for sign-ups or personal purchases.')}</p>
+  ${placement(r.referrals)}</section>
+  <div class="binary-pair">${leg('right')}${leg('left')}</div>
+  <section class="panel"><h2>${tr('الموازنة','Matching')}</h2><p>${r.live?tr('احتساب مفعّل','Accrual active'):tr('الأرقام للتجربة فقط. الاحتساب المالي متوقف.','Preview only. Accrual is off.')} · ${r.cadence==='week'?tr('تسوية أسبوعية','Weekly review'):tr('تسوية شهرية','Monthly review')}</p>
+  ${r.targets.map((t,i)=>`<div class="binary-line"><strong>${r.stage>i?'✓ ':''}${tr('المرحلة','Stage')} ${fmt(i+1)}</strong><bdi>${fmt(t)} + ${fmt(t)}</bdi><span>${money(r.rates[i])}</span></div>`).join('')}
+  <p>${tr('كل مبيعة مؤهلة تمنح نقطة. يُشترط توفر ميزانية كل مبيعة عند الموازنة، وتُرحّل النقاط غير المستخدمة.','Each qualified sale earns a point. Unused points carry forward. Matching also requires sufficient budget on every sale.')}</p></section>
+  ${graph(r)}
+  <details class="panel"><summary>${tr('إحالاتي','My referrals')} · ${fmt(r.referrals.length)}</summary>
+  ${r.referrals.map(x=>`<p><bdi>${esc(x.code)}</bdi> · ${x.parent?esc(x.parent)+' · '+(x.side==='right'?tr('يمين','Right'):tr('يسار','Left')):tr('بانتظار التسكين','Awaiting placement')}</p>`).join('')}</details>
+  <section class="panel"><h2>${tr('محفظتي','Wallet')}</h2>
+  ${stat([[tr('إجمالي العمولات','Total'),money(w.earned)],[tr('معلّقة','Pending'),money(w.pending)],[tr('معتمدة','Approved'),money(w.approved)],[tr('محجوزة','Held'),money(w.held)],[tr('مسحوبة','Paid'),money(w.paid)],[tr('عجز بعد التسويات','Shortfall'),money(Math.max(0,-w.available))]])}
+  <div data-wallet></div>
+  <h3>${tr('سجل العمليات','Ledger')}</h3>
+  ${r.ledger.slice(0,20).map(x=>`<div class="binary-line"><span>${esc(lang()?x.kind:eventLabel(x.kind))}</span><bdi>${money(x.amount)}</bdi><small>${new Date(x.posted).toLocaleDateString(locale,{timeZone:'Asia/Aden'})}</small></div>`).join('')||tr('لا توجد حركات بعد.','No activity yet.')}
+  <div class="actions">${page?btn(tr('السابق','Previous'),'data-turn-ledger="-1"'):''}${r.ledger.length>20?btn(tr('التالي','Next'),'data-turn-ledger="1"'):''}</div></section></section>`;
+  wire(el,false,draw);
+  el.querySelector('[data-refresh]').onclick=()=>draw();
+  el.querySelector('[data-exit]').onclick=async()=>{await logout('partner');leave();};
+  for(const b of el.querySelectorAll('[data-turn-ledger]'))b.onclick=()=>{page+=Number(b.dataset.turnLedger);draw();};
+  await mountFinance(el.querySelector('[data-wallet]'),'partner',lang());
+ }
+ await draw();
+}
+export {mountOffice,rpc,graph,wire,tr,lang,money,fmt,btn,linkBtn,stat,placement,send};

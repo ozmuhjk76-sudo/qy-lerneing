@@ -1,3 +1,4 @@
+import {translate} from './locale.js';
 import {token,rest} from '../../scripts/service.js';
 import {esc,field,bind,msg,feedback} from '../../scripts/ui.js';
 import {num} from '../partners/templates.js';
@@ -33,11 +34,12 @@ function member(row){
  <p>${esc(row.course||'لم يختر دورة')} · ${row.status==='approved'?'شراء معتمد':row.status==='rejected'?'مرفوض':row.status?'قيد المراجعة':'عضوية طالب'}</p>
  ${row.partner?'<p>شريك · العمولات '+cash(row.balance.earned)+' · المتاح '+cash(row.balance.available)+' · المحوّل '+cash(row.balance.paid)+'</p>':''}</article>`;
 }
-export async function mountFinance(root,role){
+export async function mountFinance(root,role,english=false){
  const admin=role==='admin';
  let view=admin?'withdrawals':'wallet',page=0,revision=0;
  const views=[['withdrawals','طلبات السحب'],['members','الطلاب'],['partners','الشركاء'],['audit','سجل الإدارة']];
  root.innerHTML=`<section class="net-panel money-view">${admin?'<nav class="net-tabs">'+views.map(([v,label])=>'<button data-view="'+v+'">'+label+'</button>').join('')+'</nav>':'<h2>محفظتي</h2>'}${feedback}<div class="money-body"></div></section>`;
+ if(english)translate(root);
  const body=root.querySelector('.money-body'),notice=root.querySelector('[role=status]');
  async function draw(note=''){
   const rev=++revision;
@@ -53,10 +55,11 @@ export async function mountFinance(root,role){
     ${field('اسم المستفيد كما في الهوية','beneficiary','text','minlength="3" maxlength="150" required')}
     <div class="pair">${field('بلد الاستلام','country','text','minlength="2" maxlength="80" required')}${field('البنك أو شركة الحوالة','method','text','minlength="2" maxlength="120" required')}</div>
     <small>يُحجز المبلغ إلى حين مراجعة الإدارة. تواصل مع الإدارة لتأكيد بيانات الاستلام.</small><button type="submit" class="btn primary">إرسال الطلب</button>${feedback}</form></details>`:'';
-   const summary=wallet?stats([['المتاح للسحب',wallet.available],['محجوز للطلبات',wallet.held],['تم تحويله',wallet.paid]])+form+'<h3>طلبات السحب</h3>':'';
+   const summary=wallet?stats([['المتاح للسحب',Math.max(wallet.available,0)],['محجوز للطلبات',wallet.held],['تم تحويله',wallet.paid]])+form+'<h3>طلبات السحب</h3>':'';
    const render=view==='audit'?history:['members','partners'].includes(view)?member:r=>claim(r,admin);
    body.innerHTML=summary+(data.rows.length?data.rows.slice(0,20).map(render).join(''):'<p class="net-empty">لا توجد سجلات هنا بعد.</p>')+
     `<div class="net-pager">${page?'<button class="btn outline" data-turn="-1">السابق</button>':''}${data.rows.length>20?'<button class="btn outline" data-turn="1">التالي</button>':''}</div>`;
+   if(english)translate(body);
    if(canRequest){
     const id=crypto.randomUUID();
     bind(body.querySelector('form'),async d=>{

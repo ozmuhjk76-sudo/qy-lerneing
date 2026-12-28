@@ -89,7 +89,7 @@ function teams(root,people){
  root.innerHTML=`<div class="row"><div><h2>الشركاء ودعواتهم</h2><p>تتبّع من دعا كل عضو وحالة طلبه.</p></div><a class="btn outline" href="/admin/">إدارة القبول</a></div>
  <div class="stats">${[['حسابات الشركاء',total],['دعوات بفروع موثقة',confirmed],['أرقام أدخلها الطلاب',people.filter(p=>p.sponsor&&!p.side).length]].map(([k,n])=>`<div><span>${k}</span><strong>${n}</strong></div>`).join('')}</div>
  <section class="panel"><div class="toolbar"><label class="field">ابحث باسم الداعي أو المدعو أو رقم العضوية<input type="search" placeholder="qy0001"></label><label class="field">التصفية<select>${opts([['partners','الشركاء والداعون'],['all','جميع الأعضاء'],['invited','من لديهم دعوات'],['manual','دعوات بالرقم فقط']])}</select></label></div>
- <p class="soft">يمين ويسار يحددهما رابط الدعوة. الرقم المكتوب يدوياً لا يحجز فرعاً ولا يثبت استحقاق عمولة.</p><div data-list></div><div class="actions" data-pages></div></section>`;
+ <p class="soft">قد يختلف المُحيل عن العضو الأب. راجع التسكين في <a class="inline" href="/admin/#binary">إدارة الشركاء</a>.</p><div data-list></div><div class="actions" data-pages></div></section>`;
  const search=root.querySelector('input'),filter=root.querySelector('select'),out=root.querySelector('[data-list]'),pages=root.querySelector('[data-pages]');
  let page=0;
  function render(){

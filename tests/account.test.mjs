@@ -40,8 +40,8 @@ assert.equal((await call('eligibility',{},'student-token'))[1].activated,false);
 assert.equal((await call('office',{}))[0],401);
 base.qy_course_requests[0].status='pending';
 const activation={email:'learner@example.invalid',otp:'١٢٣٤٥٦٧٨',password:'sample partner password'};
-assert.equal((await call('activate',activation))[0],403);assert.equal(creating,0);
-base.qy_course_requests[0].status='approved';
+assert.equal((await call('eligibility',{},'student-token'))[1].eligible,true);assert.equal(creating,0);
+base.qy_course_requests[0].status='pending';
 assert.equal((await call('activate',activation))[1].member,'qy0007');assert.equal(creating,1);
 assert.equal((await call('activate',activation))[0],409);assert.equal(creating,1);
 assert.equal((await call('eligibility',{},'student-token'))[1].activated,true);
@@ -57,10 +57,10 @@ assert.equal((await call('renew',{ticket:fakeTicket},'student-token'))[0],403);
 assert.equal((await call('renew',{ticket:fakeTicket},'partner-token'))[0],200);
 assert.equal((await call('admin_network',{},'partner-token'))[0],403);
 assert.equal((await call('admin_network',{},'student-token'))[0],403);
-base.qy_course_requests[0].status='rejected';assert.equal((await call('office',{},'partner-token'))[0],403);
+base.qy_course_requests[0].status='rejected';assert.equal((await call('office',{},'partner-token'))[0],200);
 const res={headers:{},state:200,setHeader(k,v){this.headers[k]=v;},status(n){this.state=n;return this;},end(){return this;},json(){return this;}};
 await notify({method:'OPTIONS',headers:{origin:site}},res);assert.equal(res.state,204);assert.equal(res.headers['Access-Control-Allow-Origin'],site);
-console.log('Passed: curriculum and search, regional pricing, upload validation, two origins, approved and pending activation, repeat activation, independent login, direct team and notification preflight.');
+console.log('Passed: curriculum and search, regional pricing, upload validation, two origins, optional activation without a sale, repeat activation, independent login, direct team and notification preflight.');
 
 
 const {authPost,signIn,upload,submitRow,member:loadMember}=await import('../scripts/service.js');

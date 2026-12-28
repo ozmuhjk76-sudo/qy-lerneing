@@ -48,3 +48,55 @@
 @media(max-width:390px){.site-head .nav-wrap{width:calc(100% - 20px);gap:4px}.site-head .brand{gap:5px}.site-head .brand b{font-size:13px}.nav-tools .small [data-ic]{display:none}.nav-tools .small{padding-inline:7px}.nav-tools .icon-btn{width:30px}}
 .money-view details{margin-block:20px;padding:15px;border:1px solid var(--line);border-radius:12px}.money-view summary{cursor:pointer;font-weight:700}.money-view form{margin-top:16px}.money-view .request{overflow-wrap:anywhere}.money-view .request small{display:block;overflow-wrap:anywhere}.money-view .net-stats strong{font-size:clamp(1rem,2vw,1.7rem);overflow-wrap:anywhere}.money-view .net-stats article{min-width:0}.admin-network{overflow-wrap:anywhere}#content-admin select,#content-admin textarea{max-width:100%;width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;background:white;padding:10px;color:var(--ink)}#content-admin>.panel{margin-block:14px}
 @media(max-width:540px){.money-view{padding:12px}.money-view .net-stats{grid-template-columns:1fr}.money-view .net-stats article{display:flex;justify-content:space-between;align-items:center}.money-view .net-stats article>span{min-height:0}.money-view .request .row{flex-wrap:wrap}}
+
+/* Retail partner desk */
+.binary{max-width:1140px;overflow-wrap:anywhere;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.binary .row,.binary-line,.binary-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.binary .row{margin:0 0 12px}
+.binary-banner{background:radial-gradient(ellipse at 5% 40%,#28715f,transparent 65%),#073639;color:white;border-radius:20px;padding:clamp(20px,4vw,42px)}
+.binary-banner h1,.binary-banner strong{color:white;margin:0;line-height:1.5}
+.binary-banner strong{font-size:clamp(20px,3vw,32px);color:#ffe2a8}
+.binary-banner small{letter-spacing:.04em}
+.binary .panel,.binary .panel>*{min-width:0}
+.binary-pair,.metrics{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.metrics{grid-template-columns:repeat(auto-fit,minmax(min(144px,100%),1fr));margin:14px 0}
+.metric{padding:16px;background:#f1f6f2;border:1px solid #dbe7de;border-radius:14px}
+.metric span{font-size:14px;color:#42665c}
+.metric strong,.leg-gross{display:block;color:var(--teal);font-size:20px}
+.leg-gross{font-size:26px}
+.binary summary{cursor:pointer;font-weight:700;color:var(--teal);font-size:18px}
+.binary details.request{padding:14px 0}
+.binary .request summary{font-size:16px}
+.binary details[open]>summary{margin-bottom:14px}
+.binary-line{padding:14px 0;border-top:1px solid var(--line)}
+.binary-line .stack{margin:0}
+.tree-pan{overflow:auto;overscroll-behavior-inline:contain;background:#f5f8f4;border-radius:16px;border:1px solid var(--line);margin-top:18px}
+.binary-tree{min-width:450px;padding:24px 10px;max-width:860px;text-align:center;margin:auto}
+.binary-tree .branch-node{display:inline-flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;border-radius:14px;background:white;color:var(--teal);border:1px solid #b6d0c4;padding:10px 6px;min-width:86px;width:clamp(86px,75%,140px);min-height:60px;font-weight:700}
+.binary-tree>.branch-node{background:var(--teal);color:white;border-color:var(--teal)}
+.binary-tree button:hover{box-shadow:0 0 0 2px var(--gold)}
+.binary-tree .free{border-style:dashed;background:transparent;color:#56766e;font-weight:400}
+.sub-legs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;justify-items:center;gap:10px;position:relative;padding-top:30px}
+.sub-legs:before{content:"";position:absolute;inset:14px 25% auto;border:solid #8fb3a2;border-width:1px 1px 0;height:15px}
+.sub-legs:after{content:"";position:absolute;top:0;left:50%;height:14px;background:#8fb3a2;width:1px}
+.branch-column{width:100%}
+.branch-column>span:first-child{display:block;color:#4f6e61;margin-bottom:5px;font-size:14px}
+.promo-copy{display:flex;gap:6px;min-width:0}
+.promo-copy .btn{flex:none}
+.binary .btn{max-width:100%;overflow-wrap:anywhere}
+.binary .check input{flex:none}
+.binary .panel .stack{padding-block:8px}
+.binary[dir=ltr] .field select{background-position:right 10px center;padding-inline:10px 34px}
+@media(max-width:740px){
+.binary-pair{grid-template-columns:minmax(0,1fr)}
+.binary{gap:12px}
+.binary .panel{padding:15px}
+.binary .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.binary .metric{padding:11px}
+.binary .metric strong{font-size:17px}
+.binary .btn{padding:8px 12px}
+.binary .row>.actions{gap:7px}
+.binary .binary-tree{min-width:354px}
+.binary-tree .branch-node{min-width:74px;font-size:14px}
+.binary .pair{grid-template-columns:minmax(0,1fr)}
+}

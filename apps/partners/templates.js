@@ -26,17 +26,17 @@ function illustration(){
 }
 export function entranceHero(){
   return `<section class="net-hero"><div class="net-lead"><p class="net-eyebrow">${symbol('branch',18)} برنامج شركاء أكاديمية QY</p>
-    <h1>مكتب الشركاء</h1><p>ادعُ طلاباً إلى دورتك، وتابع كيف ينمو فرعا فريقك وأيّ مستوى اكتمل.</p>
+    <h1>مكتب الشركاء</h1><p>تابع المبيعات التعليمية في فرعيك، وراجع نقاطك ومحفظتك من مكان واحد.</p>
     <div class="net-actions"><button type="button" class="btn gold" data-jump="partner-login">دخول الشركاء ${symbol('enter',17)}</button><button type="button" class="net-quiet" data-jump="level-plan">طريقة احتساب العمولة</button></div></div>${illustration()}</section>`;
 }
 
 export function planExplorer(){
   return `<section id="level-plan" class="net-panel net-plan" tabindex="-1" aria-labelledby="plan-title">
-    <div class="net-heading"><span class="net-icon">${symbol('branch')}</span><div><h2 id="plan-title">كيف تُحتسب العمولة؟</h2><p>١٤٬٠٠٠ ريال يمني عن كل مستوى مكتمل.</p></div></div>
+    <div class="net-heading"><span class="net-icon">${symbol('branch')}</span><div><h2 id="plan-title">كيف تُحتسب العمولة؟</h2><p>مثال حسابي للتوضيح فقط، خاضع لتغطية ميزانية المبيعات.</p></div></div>
     <p>اختر مستوى لترى عدد مشتريات الدورات المعتمدة اللازمة في كل فرع، وإجمالي العمولة حتى ذلك المستوى.</p>
-    <div class="level-switch" role="group" aria-label="اختر مستوى المثال">${[1,2,3].map(n=>`<button type="button" data-level="${n}" aria-pressed="${n===1}">المستوى ${num(n)}</button>`).join('')}</div>
+    <div class="level-switch" role="group" aria-label="اختر مستوى المثال">${[1,2].map(n=>`<button type="button" data-level="${n}" aria-pressed="${n===1}">المستوى ${num(n)}</button>`).join('')}</div>
     <div class="plan-out" aria-live="polite"><div class="plan-sides"><span>الفرع الأيمن <strong data-plan-side>١</strong></span><span>الفرع الأيسر <strong data-plan-side>١</strong></span></div><div class="plan-reward"><span>إجمالي العمولة في هذا المثال</span><b><span data-plan-reward>١٤٬٠٠٠</span> <small>ريال يمني</small></b></div></div>
-    <p class="net-note">${ic('book',18)} سعر الدورة ٥٠ دولاراً. تُحتسب دورة الطالب بعد اعتماد الشراء، ويختار بنفسه إن أراد تفعيل الشراكة. للمستوى التالي يجب أن يكتمل فرعان تحت كل عضو في المستوى السابق.</p>
+    <p class="net-note">العضوية مجانية. لا تُمنح عمولة للتسجيل أو الشراء الشخصي. يعتمد الاستحقاق على مبيعات تعليمية موثّقة وصافي الإيراد، وتُعكس النقاط عند الاسترداد.</p>
   </section>`;
 }
 
