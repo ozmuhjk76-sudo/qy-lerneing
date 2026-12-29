@@ -28,7 +28,7 @@ export function reader(env=window){
   active=null;clear(job);
   if(job.line)try{synth.cancel();}catch{}
  }
- function play(text,{started=()=>{},done=()=>{},error=()=>{}}={}){
+ function play(text,{profile,started=()=>{},done=()=>{},error=()=>{}}={}){
   stop();
   if(!available)return error('unsupported');
   const queue=phrases(text);
@@ -57,6 +57,7 @@ export function reader(env=window){
     line=job.line=new Line(queue[index]);
     line.lang=speaker?.lang?.replace(/_/g,'-').replace(/^ara(?=-|$)/i,'ar')||'ar-SA';
     if(speaker)line.voice=speaker;
+    if(profile){line.rate=profile.rate;line.pitch=profile.pitch;}
     line.onstart=()=>{
      if(active!==job||job.line!==line)return;
      clearTimeout(job.timer);job.timer=setTimeout(()=>fail('timeout'),45000);
@@ -76,7 +77,12 @@ export function reader(env=window){
   function begin(){
    if(active!==job||candidates.length)return;
    // An unbound language request also works on engines with no visible voice list.
-   candidates=[...voices().slice(0,2),null];
+   const list=voices();
+   if(profile&&list.length){
+    const i=list.findIndex(v=>v.voiceURI===profile.uri);
+    list.unshift(...list.splice(i>=0?i:profile.index%list.length,1));
+   }
+   candidates=[...list.slice(0,2),null];
    read();
   }
   job.wake=()=>{if(voices().length)begin();};

@@ -1,12 +1,13 @@
+import {localVoice} from './people.js';
 import {reader,audioHelp} from './speech.js';
 import {has,token,rest} from '../../scripts/service.js';
 import {esc} from '../../scripts/ui.js';
 import {guide,exercise,normalize,lessonText} from './tools.js';
 const team={
  host:['سارة','الاستقبال وخدمة الطلاب','#92512e','M4 16v-5a8 8 0 0 1 16 0v6a4 4 0 0 1-4 4h-4M4 11h4v6H4zM16 11h4v6h-4z'],
- coach:['سامي','التدريب الشخصي','#226159','M2 8l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 8v9'],
- dev:['رائد','الهندسة وإدارة الموقع','#274d72','M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16'],
- guard:['أمين','أمن المعلومات','#674878','M12 2l8 4v6q0 6-8 10-8-4-8-10V6zM8 12l3 3 5-6']
+ coach:['نعمة','التدريب الشخصي','#226159','M2 8l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 8v9'],
+ dev:['مودّة','الهندسة وإدارة الموقع','#274d72','M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16'],
+ guard:['عُلا','أمن المعلومات','#674878','M12 2l8 4v6q0 6-8 10-8-4-8-10V6zM8 12l3 3 5-6']
 };
 const label=k=>team[k]?.[0]||'المدير';
 const avatar=k=>`<span class="avatar" style="--badge:${team[k][2]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${team[k][3]}"/></svg></span>`;
@@ -45,7 +46,7 @@ async function workspace(el,initial,boss=false){
  const remember=()=>{if($('#saveTalk')?.checked)try{sessionStorage.setItem('qy-team-'+role,JSON.stringify(history));}catch{notify('تعذّر حفظ المحادثة في هذا التبويب.');}};
  const clearSaved=()=>{try{sessionStorage.removeItem('qy-team-'+role);}catch{}};
  const player=reader();
- let reading=null;
+ let reading=null,sample;
  function controls(status=''){
   if(disposed)return;
   for(const [id,on,title] of [['voice',readVoice,readVoice?'إيقاف القراءة التلقائية':'قراءة تلقائية'],['loop',loop,loop?'إنهاء الحوار':'حوار صوتي'],['mic',!!recognition,recognition?'إيقاف الميكروفون':'الميكروفون']]){
@@ -62,6 +63,7 @@ async function workspace(el,initial,boss=false){
  }
  function endAudio(){
   loop=false;reading=null;player.stop();
+  if(sample){sample.onended=sample.onerror=null;sample.pause();sample=null;}
   const rec=recognition;recognition=null;
   try{rec?.abort();}catch{}
   controls();
@@ -71,7 +73,7 @@ async function workspace(el,initial,boss=false){
  <a class="inline" href="${boss?'/admin/':initial==='coach'?'/#classroom':'/#home'}">${boss?'العودة إلى الإدارة':initial==='coach'?'العودة للدورة':'الرئيسية'}</a>
  <div class="banner"><small>أكاديمية التعلّم المهني</small><h1>${boss?'فريق العمل الذكي':initial==='coach'?'جلسة التدريب':'مكتب الاستقبال'}</h1>
  <span>${boss?'تابع التقارير ووجّه المهام. الموافقات توثّق القرار ولا تنشر تعديلات تلقائيًا.':'تحدّث بالنص أو الصوت. لا تشارك كلمة المرور أو رموز الدخول أو معلومات التحويل.'}</span></div>
- ${boss?'<div class="people"></div>':''}<div class="notice" role="alert"></div>
+ ${boss?'<a class="btn primary" href="/admin/#meeting">غرفة الاجتماعات</a><div class="people"></div>':''}<div class="notice" role="alert"></div>
  <div class="layout"><div><section class="box">
  <div class="line" id="staffTitle"></div><div class="chat" role="log" aria-live="polite"></div>
  <p id="speechNote" role="status"></p>
@@ -97,7 +99,7 @@ async function workspace(el,initial,boss=false){
  const input=$('textarea[name=ask]');
  function showMessages(){
   const list=recent(current);
-  const intro={host:'أهلًا بك، أنا سارة. أساعدك في اختيار الدورة والتسجيل ومتابعة طلبك.',coach:'ابدأ بشرح درس اليوم أو تمرين مستخرج من نصه. تمارين الجلسة لا تغيّر نتيجتك الرسمية.',dev:'أستطيع قياس استجابة الصفحات وإعداد تقرير بالأخطاء المرصودة. التعديلات البرمجية تحتاج مراجعة ونشرًا مستقلًا.',guard:'أراجع حماية الجداول وحاويات المستندات وامتدادات ملفات الدورة. يمكنك إحالة النتائج إلى رائد.'};
+  const intro={host:'أهلًا بك، أنا سارة. أساعدك في اختيار الدورة والتسجيل ومتابعة طلبك.',coach:'ابدأ بشرح درس اليوم أو تمرين مستخرج من نصه. تمارين الجلسة لا تغيّر نتيجتك الرسمية.',dev:'أستطيع قياس استجابة الصفحات وإعداد تقرير بالأخطاء المرصودة. التعديلات البرمجية تحتاج مراجعة ونشرًا مستقلًا.',guard:'أراجع حماية الجداول وحاويات المستندات وامتدادات ملفات الدورة. يمكنك إحالة النتائج إلى مودّة.'};
   const message=(x,i)=>{
    const mine=x.role==='user';
    const play=mine||!player.available?'':'<button type="button" class="listen" data-play="'+i+'" aria-pressed="false">استماع</button>';
@@ -113,7 +115,7 @@ async function workspace(el,initial,boss=false){
  }
  function select(a){
   readVoice=false;endAudio();current=a;input.value='';cards();showMessages();
-  $('#staffTitle').innerHTML=avatar(a)+`<div><b>${label(a)} · ${team[a][1]}</b><div class="sub">أدوات مباشرة · محادثة عربية</div></div>`;
+  $('#staffTitle').innerHTML=avatar(a)+`<div><b>${label(a)} · ${team[a][1]}</b><div class="sub">أدوات مباشرة · محادثة عربية</div></div>${chip('sample','سماع الاسم')}`;
   $('#quickStaff').innerHTML=questions[a].map((q,i)=>chip('q'+i,q)).join('');
   $('#actionsStaff').innerHTML=boss?`<h2>توجيه العمل</h2><label>إلى<select id="target">${Object.keys(team).map(k=>`<option value="${k}" ${a===k?'selected':''}>${label(k)}</option>`).join('')}</select></label>
   <label>تعليمات أو ملاحظة<textarea id="instruction" rows="3" maxlength="1100"></textarea></label>
@@ -121,14 +123,14 @@ async function workspace(el,initial,boss=false){
   <div class="line">${chip('report','حفظ آخر رد كتقرير')}${chip('forward','إحالة آخر رد للمختص')}</div>`:
   `<h2>${a==='host'?'روابط سريعة':'أدوات المتدرب'}</h2><div class="line">${(a==='host'?[['catalog','الدورات'],['register','إنشاء حساب'],['login','الدخول'],['recover','استعادة الحساب'],['pricing','الرسوم']]:[['classroom','دورتي'],['live','المحاضرات الحية']]).map(([k,v])=>`<a class="chip" href="/#${k}">${v}</a>`).join('')}<a class="chip" href="/#support">دعم الإدارة</a></div>
   <h3 style="margin-top:22px">طلب مساعدة</h3><label>اكتب فقط ما تريد إرساله للفريق<textarea id="instruction" rows="3" maxlength="790"></textarea></label>
-  <div class="line">${chip('transfer','إحالة للمبرمج')}${chip('secure','بلاغ للحماية')}</div>`;
+  <div class="line">${chip('transfer','إحالة لمودّة')}${chip('secure','بلاغ للحماية')}</div>`;
  }
  function voice(text,id){
   if(disposed||!text)return;
   const resume=loop;endAudio();loop=resume;
   reading=String(id);
   controls('جارٍ تجهيز الصوت…');
-  player.play(text,{
+  player.play(text,{profile:localVoice(current),
    started:()=>controls('جارٍ قراءة الرد…'),
    done:()=>{
     reading=null;controls();
@@ -237,7 +239,16 @@ async function workspace(el,initial,boss=false){
    endAudio();voice(message,id);return;
   }
   if(!act||queued.has(act))return;
-  if(act==='mic')return startMic();
+  if(act==='sample'){
+   if(sample){endAudio();return;}
+   endAudio();
+   const a=sample=new Audio(localVoice(current).file);
+   a.onended=()=>{if(a===sample)endAudio();};
+   a.onerror=()=>{if(a===sample){endAudio();controls('تعذّر تشغيل الملف الصوتي.');}};
+   a.play().catch(()=>{if(a===sample)a.onerror();});
+   return;
+  }
+  if(act==='mic'){if(sample)endAudio();return startMic();}
   if(act==='voice'){
    readVoice=!readVoice;
    if(!readVoice){endAudio();return;}
@@ -272,6 +283,6 @@ async function workspace(el,initial,boss=false){
   }catch{notify('تعذّر حفظ الطلب. راجع الصلاحيات وحدّث الصفحة.');}finally{queued.delete(act);}
  };
  select(current);
- if(boss){await sync();if(!disposed)clock=setInterval(sync,30000);}
+ if(boss){import('./reminder.js').then(x=>{if(!disposed&&el.isConnected)x.reminders(el);}).catch(()=>{});await sync();if(!disposed)clock=setInterval(sync,30000);}
 }
 export {workspace};

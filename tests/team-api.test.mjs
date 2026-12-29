@@ -42,3 +42,10 @@ test('Server selects Workers AI, excludes the bearer and masks contact details',
  assert.ok(!init.body.includes('hello@example.test')&&!init.body.includes('test-session'));
  assert.equal(r.data.answer,'إجابة اختبار');
 });
+test('Meeting requests require the manager even when asking reception',async()=>{
+ const r=await request({...host,meeting:'room',inspect:true},config);
+ assert.equal(r.code,403);assert.equal(r.calls.length,0);
+ const q=await request({...host,meeting:'room',inspect:true},config,{headers:{authorization:'Bearer fixture'}});
+ assert.equal(q.calls.length,1);assert.ok(q.calls[0][0].endsWith('qy_meeting'));
+ assert.deepEqual(JSON.parse(q.calls[0][1].body),{op:'context',d:{id:'room'}});
+});

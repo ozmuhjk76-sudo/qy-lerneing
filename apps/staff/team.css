@@ -43,3 +43,7 @@
 .qyteam .chip{min-height:42px}
 .qyteam .chip:disabled{cursor:not-allowed}
 @media(max-width:510px){.qyteam #quickStaff,.qyteam #askStaff>.line:first-of-type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.qyteam .banner{font-size:14px;padding:15px}.qyteam .bubble{padding:12px;font-size:16px}}
+
+.qyteam #staffTitle{flex-wrap:wrap}
+.qyteam #staffTitle>div{flex:1 1 155px}
+.qyteam #staffTitle [data-act=sample]{font-size:13px;padding:6px 12px;min-height:38px}
