@@ -1,0 +1,28 @@
+.gate{max-width:520px;margin-inline:auto}
+.gate .panel{padding:clamp(1.2rem,4vw,2.3rem)}
+.metrics,.route-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:12px;margin-block:18px}
+.kpi,.route-grid a{background:white;border:1px solid #d7e4df;padding:16px;border-radius:16px;color:#113e39;display:flex;flex-direction:column;justify-content:space-between;line-height:1.65;gap:8px;min-width:0}
+.kpi span{font-size:.88rem;color:#495f59}
+.kpi strong{font-size:1.65rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.metrics a:hover,.route-grid a:hover,.metrics a:focus-visible,.route-grid a:focus-visible{background:#ebf7f1;border-color:#138271}
+.route-grid a{font-weight:700;justify-content:center}
+.route-grid a:first-child{background:#123d39;color:white}
+.hq-banner{background:linear-gradient(125deg,#0b2735,#0a5248);border-radius:22px;padding:clamp(1.25rem,3vw,2.2rem);color:#fff}
+.hq-banner h1,.hq-banner p{color:inherit;margin:0}
+.hq-banner small{color:#e7ca88}
+.library details{border:1px solid #d7e4df;background:#fff;border-radius:15px;margin-block:12px;padding:12px}
+.library details details{background:#f7faf8}
+.library summary{cursor:pointer;overflow-wrap:anywhere;font-weight:bold;color:#124640}
+.library summary small{display:block;font-weight:400;color:#4e6761}
+.library .material{border-block-start:1px solid #d7e4df;padding-block:12px;overflow-wrap:anywhere}
+.library .btn,.route-grid a,.library input,.library textarea{max-width:100%;white-space:normal}
+.library .danger{color:#9a3124;border-color:#e4bdb7}
+.library .actions,.library .row{flex-wrap:wrap;gap:8px;margin-block:10px}
+.library video,.library iframe{width:100%;border:0;border-radius:10px}
+.library iframe{height:60vh}
+.library fieldset{min-width:0;border:1px solid #dae5df;border-radius:12px}
+.library .panel,.library details,.library fieldset,.library form,.library div{min-width:0;max-width:100%}
+.library .btn{font-size:.9rem;padding:8px 12px}
+.portrait-thumb{width:72px;height:88px;border-radius:12px;object-fit:cover}
+button[data-doc=portrait]{display:flex;flex-direction:column;gap:6px}
+@media(max-width:640px){.metrics,.route-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi,.route-grid a{padding:12px}.library details{padding:10px}.library details details{border-inline:0;padding-inline:4px}.admissions .toolbar,.admissions .toolbar>*{min-width:0;max-width:100%;width:100%}.admissions .row{flex-wrap:wrap}.admissions .request{overflow-wrap:anywhere}.library .panel{padding:10px}.library input,.library textarea,.library select{font-size:16px;width:100%}}

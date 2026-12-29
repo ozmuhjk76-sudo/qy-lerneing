@@ -72,7 +72,7 @@ export async function mountCard(el,u,m,row,manager){
  <div class="actions"><button class="btn outline" data-flip>ظهر البطاقة</button><button class="btn primary" data-pdf disabled>تنزيل PDF للطباعة</button></div>
  <small>اطبع الوجهين من ملف PDF بالحجم الفعلي. يفتح الرمز دورتك المعتمدة على متصفحك الموثوق.</small>
  ${manager?'':'<button class="btn outline" data-trust>تذكّر جهازي الخاص ٧ أيام</button><small data-hint>استخدمه على جهازك فقط. تسجيل الخروج يلغي التذكّر.</small>'}
- <form hidden class="stack"><label class="field">صورة شخصية للبطاقة دون وثائق<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label><button class="btn outline" type="submit">حفظ الصورة</button>${feedback}</form></section>`;
+ <small data-photo-state>أرفق صورة شخصية مستقلة ليتمكن المدير من مراجعتها.</small><form hidden class="stack"><label class="field">ارفع صورتك الشخصية للبطاقة ومراجعة الإدارة دون إظهار هويتك<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label><button class="btn outline" type="submit">حفظ الصورة</button>${feedback}</form></section>`;
  const [a,b]=el.querySelectorAll('canvas'),flip=el.querySelector('[data-flip]'),download=el.querySelector('[data-pdf]'),form=el.querySelector('form');
  const trust=el.querySelector('[data-trust]');
  if(trust)trust.onclick=async()=>{
@@ -84,7 +84,7 @@ export async function mountCard(el,u,m,row,manager){
  face(b,info,null,true);face(a,info,null,false);
  const load=async()=>{
   const r=await http('/storage/v1/object/authenticated/qy-portraits/'+u.id+'/portrait.jpg',{token:await token('student'),raw:true});
-  const bitmap=await createImageBitmap(await r.blob());face(a,info,bitmap,false);bitmap.close();form.hidden=true;
+  const bitmap=await createImageBitmap(await r.blob());face(a,info,bitmap,false);bitmap.close();form.hidden=true;el.querySelector("[data-photo-state]").textContent="صورة البطاقة محفوظة ومتاحة للإدارة للمراجعة.";
  };
  try{await load();}catch{form.hidden=false;}
  bind(form,async(d,s)=>{

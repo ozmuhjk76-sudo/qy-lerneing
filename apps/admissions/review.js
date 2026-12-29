@@ -39,6 +39,9 @@ function wireCorrection(root,j,uid,refresh){
   if(root.isConnected)await refresh();
  });
 }
+export const portraitButton=r=>r.portrait?
+ '<button type="button" class="btn outline" data-doc="portrait"><img class="portrait-thumb" hidden data-portrait alt="صورة البطاقة">صورة الطالب الشخصية</button>':
+ '<small>لم تُرفع صورة مستقلة للبطاقة الدراسية.</small>';
 function requestCard(r){
  const id=r.identity,withCourse=!!r.course;
  const options=['selfie',id.id_type==='passport'?'passport':'card','different',...(withCourse?['amount','receipt']:[]),'other'];
@@ -47,6 +50,7 @@ function requestCard(r){
  <p>${esc(r.course||'وثائق هوية قبل اختيار الدورة')} · ${id.id_type==='passport'?'جواز سفر':'بطاقة شخصية'}</p>
  ${withCourse?`<p>${r.quoted_usd==null?'راجع الفاتورة':esc(r.quoted_usd)+' دولاراً'} · ${esc(providerName(r.payment_provider))}</p>`:''}
  ${id.reason?details(id):id.revised_at&&r.status==='pending'?`<div class="review-note updated"><strong>أعاد الطالب الإرسال</strong><p>${esc(new Date(id.revised_at).toLocaleString('ar-YE'))}</p><p>${esc(id.review_note)}</p></div>`:''}
+ ${portraitButton(r)}
  ${adminDocuments(r.documents,r.user_id)}
  <div class="actions">${withCourse?'<button type="button" class="btn outline" data-bill>الفاتورة</button>':''}
  ${Object.keys(files).filter(k=>k!=='receipt'||withCourse).map(k=>k==='receipt'&&r.fee_object&&!id.latest_files?.receipt?doc(r.fee_object,'سند التحويل'):`<button class="btn outline" data-doc="${k}">${files[k]}${id.latest_files?.[k]?' · محدّث':''}</button>`).join('')}</div>

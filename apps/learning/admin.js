@@ -1,3 +1,4 @@
+import {manage,unitData,unitFields,folder,connect} from './library.js';
 import {lessonStorage} from '../../scripts/course-content.js';
 import {field,opts,feedback,bind,msg,esc} from '../../scripts/ui.js';
 import {token,rest,http} from '../../scripts/service.js';
@@ -73,7 +74,20 @@ export async function mountContentAdmin(root){
   if(!root.isConnected||rev!==revision)return;
   const data={course:courses,section:sections,lesson:lessons};
   const groups=[['course','دورة'],...(current.course?[['section','قسم']]:[]),...(current.section?[['lesson','درس']]:[])];
-  root.innerHTML='<h2>إدارة المحتوى التعليمي</h2><p>تُنشأ الدورات كمسودات. يظهر المقرر في دليل التسجيل بعد إضافة ملف درس ونشره. يمكنك تعديل السعر والوصف.</p>'+feedback+groups.map(([k,label])=>markup(k,label,data[k],data[k].find(v=>v.id===current[k]))).join('');
+  const catalog=await manage('catalog');
+  const tracked=catalog.courses.find(c=>c.id===current.course)?.tracked;
+  const unit=tracked&&current.lesson?await manage('unit',{id:current.lesson}):null;
+  if(!root.isConnected||rev!==revision)return;
+  root.innerHTML='<div class="library" data-editor><h2>إدارة المحتوى التعليمي</h2><p>تُنشأ الدورات كمسودات. يظهر المقرر في دليل التسجيل بعد إضافة ملف درس ونشره. يمكنك تعديل السعر والوصف.</p>'+feedback+groups.map(([k,label])=>markup(k,label,data[k],data[k].find(v=>v.id===current[k]))).join('')+'</div>';
+  if(tracked&&current.section){
+   const form=root.querySelector('[data-editor] section:last-of-type form');
+   if(form){
+    const order=form.querySelector('[name=sort_order]');
+    if(order){order.closest('label').hidden=true;order.value=unit?.pos||0;}
+    form.querySelector('button[type=submit]').insertAdjacentHTML('beforebegin',
+     '<p>يُضاف الدرس الجديد في آخر تسلسل الاختبارات. لا تتغيّر درجات من اجتازوا الاختبار سابقًا.</p>'+unitFields(unit));
+   }
+  }
   if(current.lesson){
    root.insertAdjacentHTML('beforeend','<form id="lesson-upload" class="panel stack"><h3>إرفاق ملف خاص بالدرس المحدد</h3><label class="field">ملف PDF أو فيديو (MP4 أو WebM)<input name="material" type="file" accept="application/pdf,video/mp4,video/webm" required></label><label class="field">المخزن الخاص<select name="storage"><option value="r2">Cloudflare R2 · حتى ٥١٢ ميغابايت</option><option value="supabase">Supabase · حتى ٦ ميغابايت</option></select></label><button class="btn primary" type="submit">رفع الملف</button>'+feedback+'</form>');
    bind(root.querySelector('#lesson-upload'),async(d,out)=>{
@@ -130,7 +144,7 @@ export async function mountContentAdmin(root){
    };
   }
 
-  root.querySelectorAll('section').forEach((box,i)=>{
+  root.querySelectorAll('[data-editor] section').forEach((box,i)=>{
    const [kind]=groups[i],id=current[kind],parent=kind==='section'?current.course:kind==='lesson'?current.section:'';
    const picker=box.querySelector('select[name=pick]'),form=box.querySelector('form');
    picker.onchange=()=>{if(busy){picker.value=id;return;}set(kind,picker.value);draw().catch(e=>msg(status,e.message,true));};
@@ -139,6 +153,11 @@ export async function mountContentAdmin(root){
     busy=true;
     try{
      const payload=contentPayload(kind,d,{id,parent}),table=fields[kind][0],access=await token('admin');
+     if(kind==='lesson'&&tracked){
+      const saved=await manage('save_unit',{...payload,...unitData(d),before:unit,id:id||null,section:parent},true);
+      set('lesson',saved.id);
+      await draw('تم حفظ الدرس والاختبار.');return;
+     }
      const rows=await rest(table+(id?'?id=eq.'+encodeURIComponent(id):''),access,id?'PATCH':'POST',payload);
      if(!Array.isArray(rows)||rows.length!==1)throw Error('لم يُحفظ العنصر. تحقق من الصلاحيات وأعد التحميل.');
      if(!id)set(kind,rows[0].id);
@@ -146,6 +165,20 @@ export async function mountContentAdmin(root){
     }finally{busy=false;}
    });
   });
+  root.insertAdjacentHTML('afterbegin',folder(catalog,current));
+  connect(root,catalog,async(next,kind)=>{
+   if(busy)return;
+   course=next.course;section=next.section;lesson=next.lesson;
+   await draw();
+   root.querySelectorAll('[data-editor] section')[['course','section','lesson'].indexOf(kind)]?.scrollIntoView({block:'start'});
+  },async(note,reset)=>{
+   if(reset)set('course','');
+   await draw(note);
+  });
+  if(message){
+   const notice=root.querySelector('[data-library] [role=status]');
+   msg(notice,message);notice.scrollIntoView({block:'center'});
+  }
  }
  await draw();
 }
