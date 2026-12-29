@@ -1,0 +1,13 @@
+create schema qy_team;
+revoke all on schema qy_team from public,anon,authenticated;
+create table qy_team.items(id bigint generated always as identity primary key, created timestamptz default now(),updated timestamptz default now(), actor uuid,src text,dest text,kind text,body text not null,state text,ref bigint);
+create index items_updated on qy_team.items(updated desc);
+create table qy_team.chat(id bigint generated always as identity primary key, person uuid references auth.users on delete cascade, agent text,question text,answer text,at timestamptz default now());
+create index person_chat on qy_team.chat(person,agent,id desc);
+create table qy_team.quota(bucket text primary key,n int,t timestamptz);
+create table qy_team.pulse(day date,route text,hits bigint,ms bigint,errors bigint,primary key(day,route));
+alter table qy_team.items enable row level security;
+alter table qy_team.chat enable row level security;
+alter table qy_team.quota enable row level security;
+alter table qy_team.pulse enable row level security;
+revoke all on all tables in schema qy_team from public,anon,authenticated;
