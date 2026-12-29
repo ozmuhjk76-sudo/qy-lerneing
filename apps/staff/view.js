@@ -68,7 +68,7 @@ async function workspace(el,initial,boss=false){
   try{rec?.abort();}catch{}
   controls();
  }
- el.addEventListener('qy-leave',()=>{disposed=true;clearInterval(clock);endAudio();},{once:true});
+ el.addEventListener('qy-leave',()=>{disposed=true;clearInterval(clock);endAudio();player.destroy();},{once:true});
  el.innerHTML=`<section dir="rtl" lang="ar" class="container qyteam">
  <a class="inline" href="${boss?'/admin/':initial==='coach'?'/#classroom':'/#home'}">${boss?'العودة إلى الإدارة':initial==='coach'?'العودة للدورة':'الرئيسية'}</a>
  <div class="banner"><small>أكاديمية التعلّم المهني</small><h1>${boss?'فريق العمل الذكي':initial==='coach'?'جلسة التدريب':'مكتب الاستقبال'}</h1>
@@ -77,6 +77,7 @@ async function workspace(el,initial,boss=false){
  <div class="layout"><div><section class="box">
  <div class="line" id="staffTitle"></div><div class="chat" role="log" aria-live="polite"></div>
  <p id="speechNote" role="status"></p>
+ ${player.platform?'<details class="readingPrefs"><summary>صوت القراءة · تنزيل أولي حتى ٣٣ م.ب</summary><label class="check"><input type="checkbox" id="onlineReader" checked> استخدام قارئ المنصة العربي</label><small>يعمل على جهازك بعد تحميل ملفات الصوت، ويختلف عن تسجيل الاسم. عند إلغاء الخيار نجرّب صوت الجهاز أولًا. <a href="/assets/arabic-v1/notices.txt" target="_blank" rel="noopener">المصادر والتراخيص</a></small></details>':''}
  <div class="line" id="quickStaff"></div>
  <form id="askStaff"><label>رسالتك<textarea name="ask" maxlength="1000" required rows="2" placeholder="اكتب سؤالك هنا…"></textarea></label>
  <div class="line"><button class="btn primary" type="submit">إرسال</button>${chip('mic','الميكروفون')}${chip('voice','قراءة تلقائية')}${chip('loop','حوار صوتي')}</div>
@@ -130,7 +131,8 @@ async function workspace(el,initial,boss=false){
   const resume=loop;endAudio();loop=resume;
   reading=String(id);
   controls('جارٍ تجهيز الصوت…');
-  player.play(text,{profile:localVoice(current),
+  player.play(text,{profile:localVoice(current),preferPlatform:!!$('#onlineReader')?.checked,
+   progress:n=>controls(n===100?'جارٍ تحضير نطق الرد…':n?'تحميل قارئ المنصة · '+n+'٪':'جارٍ فتح قارئ المنصة… قد يستغرق التحميل الأول بعض الوقت.'),
    started:()=>controls('جارٍ قراءة الرد…'),
    done:()=>{
     reading=null;controls();
@@ -171,6 +173,7 @@ async function workspace(el,initial,boss=false){
  for(const [id,on] of [['mic',Rec],['voice',hasTTS],['loop',Rec&&hasTTS]])if(!on)$('[data-act='+id+']').disabled=true;
  async function answer(message,direct=false){
   if(!message||busy)return;
+  if(readVoice)player.unlock();
   const agent=current,list=recent(agent);
   const resume=loop;endAudio();loop=resume;controls();
   busy=true;cards();notify('');input.value='';list.push({role:'user',text:message});showMessages();
@@ -260,7 +263,7 @@ async function workspace(el,initial,boss=false){
   }
   if(act==='loop'){
    if(loop){readVoice=false;endAudio();}
-   else if(!busy){endAudio();loop=true;readVoice=true;startMic();}
+   else if(!busy){endAudio();loop=true;readVoice=true;player.unlock();startMic();}
    return;
   }
   if(act==='forget'){if(busy)return;readVoice=false;endAudio();for(const a of Object.keys(team)){history[a]=[];delete quiz[a];}clearSaved();showMessages();return;}

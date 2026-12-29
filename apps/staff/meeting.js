@@ -33,7 +33,7 @@ export async function meeting(el){
  </aside><div>
  <section class="box"><div class="line"><h2>فريقك</h2>${button('stop','إيقاف الصوت')}</div>
  <div class="crew">${people.map(k=>`<article id="seat-${k}">${tag(k)}<b>${staff[k].name}</b><small>${staff[k].job}</small>${button('name-'+k,'سماع صوتها')}</article>`).join('')}</div>
- <details><summary>اختيار أصوات قراءة الردود</summary><p class="sub">تُسمع عيّنة الاسم بصوت الموظفة المحفوظ. تقرأ الأصوات العربية في جهازك نصوص الردود بنبرات مختلفة حسب الدعم. قد يعالج متصفحك الصوت عبر مزوّد خارجي.</p><div id="voices"></div></details>
+ <details><summary>اختيار أصوات قراءة الردود</summary><p class="sub">تُسمع عيّنة الاسم بصوت الموظفة المحفوظ. تقرأ الأصوات العربية في جهازك نصوص الردود بنبرات مختلفة حسب الدعم. عند تعذّر النطق، يستخدم قارئ المنصة تنزيلًا أوليًا حتى ٣٣ م.ب. قد يعالج المتصفح الصوت عبر مزوّد خارجي.</p><div id="voices"></div></details>
  <div id="soundStatus" role="status"></div></section>
  <section class="box" id="dialogue" hidden><div class="line"><h2 id="phase"></h2>${button('download','تنزيل المحضر')}${button('close','إنهاء الاجتماع')}</div>
  <div id="record"></div>
@@ -60,7 +60,7 @@ export async function meeting(el){
   $('[data-fn=mic]').textContent='الميكروفون';light(null);sound('');
  }
  function play(queue){
-  stop();const id=audioId;
+  stop();const id=audioId;if(queue.some(([,text])=>text))voice.unlock();
   function next(){
    if(id!==audioId||closed)return;
    const item=queue.shift();if(!item){stop();return;}
@@ -72,7 +72,7 @@ export async function meeting(el){
     if(closed||audioId!==id||advanced)return;
     advanced=true;clip=null;
     if(!text){if(failed){stop();sound('تعذّر تحميل التعريف الصوتي.');}else next();return;}
-    voice.play(text,{profile:localVoice(k),done:next,error:code=>{if(id===audioId){stop();sound(audioHelp(code));}}});
+    voice.play(text,{profile:localVoice(k),progress:n=>sound(n===100?'تحضير نطق الرد…':'تحميل قارئ المنصة · '+n+'٪'),started:()=>sound('الصوت الآن · '+staff[k].name),done:next,error:code=>{if(id===audioId){stop();sound(audioHelp(code));}}});
    }
    a.onended=()=>advance(false);a.onerror=()=>advance(true);a.play().catch(()=>advance(true));
   }
@@ -189,7 +189,7 @@ export async function meeting(el){
   e.preventDefault();
   const question=input.value.trim(),target=$('#target').value;
   if(!question||writing||pending||ask.hidden)return;
-  stop();lock(true);version++;say('جارٍ جمع ردود الفريق…');
+  stop();if($('#speak').checked)voice.unlock();lock(true);version++;say('جارٍ جمع ردود الفريق…');
   try{
    const id=room.id,ctx=await call('context',{id});
    if(closed)return;
@@ -231,7 +231,7 @@ export async function meeting(el){
  function onVisible(){if(document.hidden)stop();else refresh();}
  let polling=false;
  document.addEventListener('visibilitychange',onVisible);
- el.addEventListener('qy-leave',()=>{closed=true;stop();clearInterval(interval);document.removeEventListener('visibilitychange',onVisible);window.speechSynthesis?.removeEventListener?.('voiceschanged',options);},{once:true});
+ el.addEventListener('qy-leave',()=>{closed=true;stop();voice.destroy();clearInterval(interval);document.removeEventListener('visibilitychange',onVisible);window.speechSynthesis?.removeEventListener?.('voiceschanged',options);},{once:true});
  let count=0;
  interval=setInterval(async()=>{tick();if(++count%15===0&&!polling){polling=true;try{await refresh();}finally{polling=false;}}},1000);
  await refresh();

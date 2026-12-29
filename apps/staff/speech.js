@@ -1,3 +1,4 @@
+import {platformSpeech} from './arabic-reader.js';
 // Keep a single reading active. A late Android callback must not restart the mic.
 export function phrases(text){
  const result=[];
@@ -16,7 +17,8 @@ export const arabicVoices=voices=>voices.filter(v=>/^(ar|ara)([-_]|$)/i.test(v.l
  .sort((a,b)=>Number(!!b.localService)-Number(!!a.localService)||Number(!!b.default)-Number(!!a.default));
 export function reader(env=window){
  const synth=env.speechSynthesis,Line=env.SpeechSynthesisUtterance;
- const available=!!synth&&!!Line&&typeof synth.speak==='function';
+ const platform=platformSpeech(env);
+ const native=!!synth&&!!Line&&typeof synth.speak==='function';
  const voices=()=>{try{return arabicVoices(synth.getVoices());}catch{return [];}};
  let active;
  function clear(job){
@@ -24,16 +26,30 @@ export function reader(env=window){
   if(job.line)job.line.onstart=job.line.onend=job.line.onerror=null;
  }
  function stop(){
+  platform.cancel();
   const job=active;if(!job)return;
   active=null;clear(job);
   if(job.line)try{synth.cancel();}catch{}
  }
- function play(text,{profile,started=()=>{},done=()=>{},error=()=>{}}={}){
+ function play(text,{profile,progress,preferPlatform=false,started=()=>{},done=()=>{},error=()=>{}}={}){
   stop();
-  if(!available)return error('unsupported');
+  if(!native&&!platform.available)return error('unsupported');
   const queue=phrases(text);
   if(!queue.length)return done();
+  platform.unlock();
   const job=active={};
+  let attempted=false;
+  function offline(){
+   attempted=true;
+   platform.play(queue.slice(index),{profile,started,progress,
+    done:()=>{if(active===job){active=null;done();}},
+    error:code=>{
+     if(active!==job)return;
+     if(native&&voices().length&&!candidates.length&&code!=='not-allowed')begin();
+     else fail(code);
+    }
+   });
+  }
   let candidates=[],choice=0,index=0;
   function fail(code){
    if(active!==job)return;
@@ -48,7 +64,13 @@ export function reader(env=window){
    const retry=code=>{
     if(active!==job||job.line!==line)return;
     if(code==='not-allowed'||code==='interrupted'||code==='canceled')return fail(code);
-    if(choice+1>=candidates.length)return fail(code);
+    if(choice+1>=candidates.length){
+     if(!attempted&&platform.available){
+      clear(job);job.line=null;try{synth.cancel();}catch{}
+      return offline();
+     }
+     return fail(code);
+    }
     clear(job);job.line=null;choice++;
     try{synth.cancel();}catch{}
     job.timer=setTimeout(read,60);
@@ -86,16 +108,18 @@ export function reader(env=window){
    read();
   }
   job.wake=()=>{if(voices().length)begin();};
-  if(voices().length)begin();
+  if(platform.available&&(preferPlatform||!native||!voices().length))offline();
+  else if(voices().length)begin();
   else{
    synth.addEventListener?.('voiceschanged',job.wake);
    job.timer=setTimeout(begin,950);
   }
  }
- if(available)voices();
- return {available,play,stop};
+ if(native)voices();
+ return {available:native||platform.available,platform:platform.available,unlock:platform.unlock,play,stop,destroy(){stop();platform.destroy();}};
 }
 export function audioHelp(code){
+ if(code==='reader')return 'تعذّر تحميل قارئ المنصة أو تشغيله. تأكد من اتصال الإنترنت وأعد المحاولة في متصفح محدّث.';
  if(code==='not-allowed')return 'اضغط «استماع» أسفل الرد للسماح بالتشغيل.';
  if(code==='unsupported')return 'هذا المتصفح لا يدعم قراءة النص. جرّب فتح الصفحة في متصفح آخر.';
  if(code==='audio-busy'||code==='audio-hardware')return 'تحقّق من مخرج الصوت وأغلق أي مكالمة جارية ثم أعد المحاولة.';
