@@ -15,7 +15,7 @@ export async function partner(el,openActivation=false){
  }
  if(has('partner'))return office();
  el.innerHTML=`<section class="container page partner-page">${crumb('مكتب الشركاء')}${entranceHero()}
- <div class="net-entrance"><section class="net-panel login-panel" aria-labelledby="partner-signin"><div class="net-heading"><span class="net-icon">${symbol('user')}</span><div><h2 id="partner-signin">دخول الشركاء</h2><p>استخدم رقم عضويتك وكلمة مرور الشريك.</p></div></div><form class="stack" id="partner-login">${field('رقم العضوية','member','text','autocomplete="username" dir="ltr" placeholder="qy0001" maxlength="15" required')}${pass('كلمة مرور الشريك')}<button type="submit" class="btn primary">دخول مكتب الشريك</button>${feedback}</form><div class="activation"><p id="hint">يتطلب التفعيل اعتماد دفع 100 دولار للدورة. <a class="inline" href="/#register">التسجيل في دورة</a></p><button class="btn outline wide" id="show" type="button" aria-expanded="false">تفعيل حساب الشريك لأول مرة</button><div id="activation" hidden><form id="send" class="stack">${guidedEmailField(true)}<button type="submit" class="btn outline">إرسال رمز التفعيل</button>${feedback}</form><form id="activate" class="stack spaced" hidden>${field('رمز التحقق من البريد','otp','text','dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required')}${pass('كلمة مرور الشريك الجديدة','password','new-password','minlength="10" maxlength="72"')}<small>من ١٠ إلى ٧٢ حرفاً.</small><button type="submit" class="btn primary">تفعيل العضوية</button>${feedback}</form></div></div><p class="switch"><a href="/#student">العودة إلى بوابة الطالب</a></p></section>${planExplorer()}</div></section>`;
+ <div class="net-entrance"><section class="net-panel login-panel" aria-labelledby="partner-signin"><div class="net-heading"><span class="net-icon">${symbol('user')}</span><div><h2 id="partner-signin">دخول الشركاء</h2><p>استخدم رقم عضويتك وكلمة مرور الشريك.</p></div></div><form class="stack" id="partner-login">${field('رقم العضوية','member','text','autocomplete="username" dir="ltr" placeholder="qy0002" maxlength="15" required')}${pass('كلمة مرور الشريك')}<button type="submit" class="btn primary">دخول مكتب الشريك</button>${feedback}</form><div class="activation"><p id="hint">يسجّل المدير الشركاء يدويًا بعد اعتماد دفع 100 دولار للدورة. لتعيين كلمة المرور أول مرة، ادخل بحساب الطالب ثم افتح بوابة الشركاء. <a class="inline" href="/#login">دخول الطالب</a></p><button class="btn outline wide" id="show" hidden type="button" aria-expanded="false">تعيين كلمة مرور الشريك</button><div id="activation" hidden><form id="send" class="stack">${guidedEmailField(true)}<button type="submit" class="btn outline">إرسال رمز التفعيل</button>${feedback}</form><form id="activate" class="stack spaced" hidden>${field('رمز التحقق من البريد','otp','text','dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required')}${pass('كلمة مرور الشريك الجديدة','password','new-password','minlength="10" maxlength="72"')}<small>من ١٠ إلى ٧٢ حرفاً.</small><button type="submit" class="btn primary">حفظ كلمة المرور</button>${feedback}</form></div></div><p class="switch"><a href="/#student">العودة إلى بوابة الطالب</a></p></section>${planExplorer()}</div></section>`;
  localize(el);wirePlan(el);
  el.querySelectorAll('[data-jump]').forEach(button=>button.onclick=()=>{
    const dest=el.querySelector('#'+button.dataset.jump);
@@ -54,7 +54,22 @@ export async function partner(el,openActivation=false){
  });
  send.elements.email.oninput=()=>{email='';activate.hidden=true;activate.reset();msg(send.querySelector('[role=status]'),'');showWait();};
  bind(activate,async d=>{if(!email)throw Error('اطلب رمزاً لبريدك التعليمي أولاً.');const otp=digits(d.get('otp')).replace(/\s+/g,'');if(!/^[0-9]{6,12}$/.test(otp))throw Error('اكتب الرمز الرقمي كما وصلك في آخر رسالة.');const a=await partnerCall('activate',{email,otp,password:d.get('password')});clearInterval(clock);activate.reset();send.reset();$('#activation').hidden=true;show.hidden=true;$('#hint').textContent='تم تفعيل الحساب. أدخل كلمة مرور الشريك للدخول.';form.elements.member.value=a.member;form.elements.password.focus();});
- if(has('student'))try{const t=await token('student'),[state,u]=await Promise.all([partnerCall('eligibility',{},t),userInfo(t)]);if(!el.isConnected||!$('#hint'))return;if(state.member)form.elements.member.value=state.member;if(state.activated||!state.eligible){show.hidden=true;$('#activation').hidden=true;show.setAttribute('aria-expanded','false');$('#hint').textContent=state.activated?'عضويتك مفعّلة. ادخل بكلمة مرور الشريك.':'أكمل إنشاء العضوية أولاً.';}else if(!send.elements.email.value&&!email)send.elements.email.value=u.email||'';}catch{}
+ if(has('student'))try{
+  const t=await token('student'),[state,u]=await Promise.all([partnerCall('eligibility',{},t),userInfo(t)]);
+  if(!el.isConnected||!$('#hint'))return;
+  const en=el.querySelector('.container').lang==='en';
+  if(state.member)form.elements.member.value=state.member;
+  if(state.activated){
+   $('#hint').textContent=en?'Sign in with your partner password.':'عضويتك مفعّلة. ادخل بكلمة مرور الشريك.';
+  }else if(state.eligible&&u.email){
+   $('#hint').textContent=en?'The manager has registered you. Set your password below.':'سجّلك المدير في البرنامج. عيّن كلمة مرور الشريك ببريدك التعليمي.';
+   send.elements.email.value=u.email;
+   send.elements.email.readOnly=true;
+   show.hidden=false;
+  }else{
+   $('#hint').textContent=en?'Only the manager can register you after payment approval.':'اطلب من المدير تسجيلك في البرنامج بعد اعتماد سداد 100 دولار للدورة.';
+  }
+ }catch{if($('#hint'))$('#hint').textContent='تعذّر التحقق من تسجيلك. أعد فتح الصفحة.';}
  if(openActivation&&el.isConnected){
   if(!show.hidden){
    $('#activation').hidden=false;

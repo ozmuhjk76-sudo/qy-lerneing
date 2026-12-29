@@ -36,7 +36,7 @@ export function planExplorer(){
     <p>اختر مستوى لترى عدد مشتريات الدورات المعتمدة اللازمة في كل فرع، وإجمالي العمولة حتى ذلك المستوى.</p>
     <div class="level-switch" role="group" aria-label="اختر مستوى المثال">${[1,2].map(n=>`<button type="button" data-level="${n}" aria-pressed="${n===1}">المستوى ${num(n)}</button>`).join('')}</div>
     <div class="plan-out" aria-live="polite"><div class="plan-sides"><span>الفرع الأيمن <strong data-plan-side>١</strong></span><span>الفرع الأيسر <strong data-plan-side>١</strong></span></div><div class="plan-reward"><span>إجمالي العمولة في هذا المثال</span><b><span data-plan-reward>١٤٬٠٠٠</span> <small>ريال يمني</small></b></div></div>
-    <p class="net-note">تتطلب الشراكة اعتماد دفع 100 دولار للدورة. لا تُمنح عمولة للتسجيل أو الشراء الشخصي. يعتمد الاستحقاق على مبيعات تعليمية موثّقة وصافي الإيراد، وتُعكس النقاط عند الاسترداد.</p>
+    <p class="net-note">يسجّل المدير الشركاء يدويًا بعد اعتماد دفع 100 دولار للدورة. لا تُمنح عمولة للتسجيل أو الشراء الشخصي. يعتمد الاستحقاق على مبيعات تعليمية موثّقة وصافي الإيراد، وتُعكس النقاط عند الاسترداد.</p>
   </section>`;
 }
 

@@ -27,7 +27,7 @@ export const loading='<div class="loading" role="status">جارٍ تحميل ح�
 export function guidedEmailField(partner=false){
  const id=partner?'partner-email-help':'signup-email-help';
  const label=partner?'بريد عضوية QY':'البريد الإلكتروني';
- const hint=partner?'استخدم بريد عضويتك المجانية، مثل name@example.com':'اكتب بريدك كاملاً، مثل name@example.com';
+ const hint=partner?'سيصلك رمز التحقق على بريدك التعليمي.':'اكتب بريدك كاملاً، مثل name@example.com';
  return field(label,'email','email','dir="ltr" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" required placeholder="name@example.com" aria-describedby="'+id+'"')+
   '<small id="'+id+'" data-email-help aria-live="polite">'+hint+'</small>';
 }

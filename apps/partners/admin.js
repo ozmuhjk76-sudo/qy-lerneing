@@ -65,7 +65,7 @@ async function manager(el){
   const c=r.settings,t=r.total;
   const ready=c.cap_pct>0&&c.cap_pct<100&&t.sales>=2&&!t.debt&&t.net>t.budget+c.reserve;
   el.innerHTML=`<section class="container page binary" dir="${lang()?'ltr':'rtl'}">
-   <div class="row"><a href="/admin/" class="inline">${tr('إدارة القبول','Admissions')}</a><div class="actions">${linkBtn()}${btn(tr('تصدير CSV','Export CSV'),'data-export')}${btn(tr('تحديث','Refresh'),'data-refresh')}</div></div>
+   <div class="row"><a href="/admin/" class="inline">${tr('إدارة القبول','Admissions')}</a><div class="actions"><a class="btn primary" href="/admin/#enroll">${tr('تسجيل الشركاء يدويًا','Register a partner')}</a>${linkBtn()}${btn(tr('تصدير CSV','Export CSV'),'data-export')}${btn(tr('تحديث','Refresh'),'data-refresh')}</div></div>
    <header class="binary-banner"><div><small>QY LERNEING</small><h1>${tr('الشركاء والمبيعات','Partners & sales')}</h1></div>
    <strong>${c.live?tr('الاحتساب مفعّل','Accrual on'):tr('الاحتساب متوقف','Accrual off')}</strong></header>
    <section class="panel"><h2>${tr('مالية المبيعات المؤهلة','Qualified sales')}</h2>
