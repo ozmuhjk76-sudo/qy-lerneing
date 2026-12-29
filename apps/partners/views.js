@@ -15,7 +15,7 @@ export async function partner(el,openActivation=false){
  }
  if(has('partner'))return office();
  el.innerHTML=`<section class="container page partner-page">${crumb('مكتب الشركاء')}${entranceHero()}
- <div class="net-entrance"><section class="net-panel login-panel" aria-labelledby="partner-signin"><div class="net-heading"><span class="net-icon">${symbol('user')}</span><div><h2 id="partner-signin">دخول الشركاء</h2><p>استخدم رقم عضويتك وكلمة مرور الشريك.</p></div></div><form class="stack" id="partner-login">${field('رقم العضوية','member','text','autocomplete="username" dir="ltr" placeholder="qy0002" maxlength="15" required')}${pass('كلمة مرور الشريك')}<button type="submit" class="btn primary">دخول مكتب الشريك</button>${feedback}</form><div class="activation"><p id="hint">يسجّل المدير الشركاء يدويًا بعد اعتماد دفع 100 دولار للدورة. لتعيين كلمة المرور أول مرة، ادخل بحساب الطالب ثم افتح بوابة الشركاء. <a class="inline" href="/#login">دخول الطالب</a></p><button class="btn outline wide" id="show" hidden type="button" aria-expanded="false">تعيين كلمة مرور الشريك</button><div id="activation" hidden><form id="send" class="stack">${guidedEmailField(true)}<button type="submit" class="btn outline">إرسال رمز التفعيل</button>${feedback}</form><form id="activate" class="stack spaced" hidden>${field('رمز التحقق من البريد','otp','text','dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required')}${pass('كلمة مرور الشريك الجديدة','password','new-password','minlength="10" maxlength="72"')}<small>من ١٠ إلى ٧٢ حرفاً.</small><button type="submit" class="btn primary">حفظ كلمة المرور</button>${feedback}</form></div></div><p class="switch"><a href="/#student">العودة إلى بوابة الطالب</a></p></section>${planExplorer()}</div></section>`;
+ <div class="net-entrance"><section class="net-panel login-panel" aria-labelledby="partner-signin"><div class="net-heading"><span class="net-icon">${symbol('user')}</span><div><h2 id="partner-signin">دخول الشركاء</h2><p>استخدم رقم عضويتك وكلمة مرور الشريك.</p></div></div><form class="stack" id="partner-login">${field('رقم العضوية','member','text','autocomplete="username" dir="ltr" placeholder="qy0002" maxlength="15" required')}${pass('كلمة مرور الشريك')}<button type="submit" class="btn primary">دخول مكتب الشريك</button>${feedback}</form><div class="activation"><p id="hint">قدّم طلبك من بوابة الطالب وأكّد بريدك. تتطلب الشراكة اعتماد 100 دولار للدورة وموافقة الإدارة. لتعيين كلمة المرور أول مرة، ادخل بحساب الطالب ثم افتح بوابة الشركاء. <a class="inline" href="/#student">دخول الطالب</a></p><button class="btn outline wide" id="show" hidden type="button" aria-expanded="false">تعيين كلمة مرور الشريك</button><div id="activation" hidden><form id="send" class="stack">${guidedEmailField(true)}<button type="submit" class="btn outline">إرسال رمز التفعيل</button>${feedback}</form><form id="activate" class="stack spaced" hidden>${field('رمز التحقق من البريد','otp','text','dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required')}${pass('كلمة مرور الشريك الجديدة','password','new-password','minlength="10" maxlength="72"')}<small>من ١٠ إلى ٧٢ حرفاً.</small><button type="submit" class="btn primary">حفظ كلمة المرور</button>${feedback}</form></div></div><p class="switch"><a href="/#student">التقديم للشراكة ومتابعة الطلب</a></p></section>${planExplorer()}</div></section>`;
  localize(el);wirePlan(el);
  el.querySelectorAll('[data-jump]').forEach(button=>button.onclick=()=>{
    const dest=el.querySelector('#'+button.dataset.jump);
@@ -62,12 +62,12 @@ export async function partner(el,openActivation=false){
   if(state.activated){
    $('#hint').textContent=en?'Sign in with your partner password.':'عضويتك مفعّلة. ادخل بكلمة مرور الشريك.';
   }else if(state.eligible&&u.email){
-   $('#hint').textContent=en?'The manager has registered you. Set your password below.':'سجّلك المدير في البرنامج. عيّن كلمة مرور الشريك ببريدك التعليمي.';
+   $('#hint').textContent=en?'The manager has registered you. Set your password below.':'وافقت الإدارة على طلبك. عيّن كلمة مرور الشريك ببريدك التعليمي.';
    send.elements.email.value=u.email;
    send.elements.email.readOnly=true;
    show.hidden=false;
   }else{
-   $('#hint').textContent=en?'Only the manager can register you after payment approval.':'اطلب من المدير تسجيلك في البرنامج بعد اعتماد سداد 100 دولار للدورة.';
+   $('#hint').textContent=en?'Apply in the student portal and wait for approval.':'تابع طلبك أو قدّم طلبًا من بوابة الطالب. تتاح الدعوات بعد موافقة الإدارة وتفعيل حساب الشريك.';
   }
  }catch{if($('#hint'))$('#hint').textContent='تعذّر التحقق من تسجيلك. أعد فتح الصفحة.';}
  if(openActivation&&el.isConnected){

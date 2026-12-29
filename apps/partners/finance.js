@@ -1,5 +1,7 @@
 import {countryLabel,providerName,receivingFields,wireReceiving,receivingMethods} from '../billing/routes.js';
 import {translate} from './locale.js';
+import {verified} from './application.js';
+import {digits} from '../../scripts/data.js';
 import {token,rest} from '../../scripts/service.js';
 import {esc,field,bind,msg,feedback} from '../../scripts/ui.js';
 import {num} from '../partners/templates.js';
@@ -55,6 +57,9 @@ export async function mountFinance(root,role,english=false){
     ${field('المبلغ بالريال اليمني','amount','number','min="1" max="'+wallet.available+'" step="1" required')}
     ${field('اسم المستفيد كما في الهوية','beneficiary','text','minlength="3" maxlength="150" required')}
     ${receivingFields(english)}
+    ${field('كلمة مرور الشريك','password','password','autocomplete="current-password" minlength="10" required')}
+    <div hidden data-confirm>${field('رمز التحقق المرسل لبريد الطالب','otp','text','autocomplete="one-time-code" inputmode="numeric" maxlength="12"')}
+    <button class="btn outline" type="button" data-reset>تعديل التفاصيل أو طلب رمز جديد</button></div>
     <small>يُحجز المبلغ إلى حين مراجعة الإدارة. تواصل مع الإدارة لتأكيد بيانات الاستلام.</small><button type="submit" class="btn primary">إرسال الطلب</button>${feedback}</form></details>`:'';
    const summary=wallet?stats([['المتاح للسحب',Math.max(wallet.available,0)],['محجوز للطلبات',wallet.held],['تم تحويله',wallet.paid]])+form+'<h3>طلبات السحب</h3>':'';
    const render=view==='audit'?history:['members','partners'].includes(view)?member:r=>claim(r,admin,english);
@@ -62,14 +67,28 @@ export async function mountFinance(root,role,english=false){
     `<div class="net-pager">${page?'<button class="btn outline" data-turn="-1">السابق</button>':''}${data.rows.length>20?'<button class="btn outline" data-turn="1">التالي</button>':''}</div>`;
    if(english)translate(body);
    if(canRequest){
-    const id=crypto.randomUUID();
+    let challenge;
     const form=body.querySelector('form');
     wireReceiving(form,english);
-    bind(form,async d=>{
+    const submit=form.querySelector('button[type=submit]');
+    submit.textContent='التحقق وإرسال رمز البريد';
+    form.querySelector('[data-reset]').onclick=()=>draw();
+    bind(form,async (d,s)=>{
+     if(challenge){
+      await verified(role,{action:'finish',id:challenge,otp:digits(d.get('otp'))});
+      page=0;await draw('تم استلام طلب السحب وهو بانتظار موافقة الإدارة.');return;
+     }
      const input=Object.fromEntries(d);
      if(!receivingMethods(input.country).includes(input.method))throw Error(english?'Check the country and method.':'راجع الدولة ووسيلة الاستلام.');
-     await request(role,'request',{...input,id,amount:Number(input.amount)});
-     page=0;await draw('تم استلام طلب السحب.');
+     const result=await verified(role,{...input,action:'start',amount:Number(input.amount)});
+     challenge=result.id;
+     if(!challenge)throw Error('تعذر طلب رمز البريد.');
+     form.elements.password.value='';
+     for(const field of form.querySelectorAll('input:not([name=otp]),select'))field.disabled=true;
+     form.querySelector('[data-confirm]').hidden=false;
+     form.elements.otp.required=true;form.elements.otp.focus();
+     submit.textContent='تأكيد السحب وإرساله للإدارة';
+     msg(s,'أدخل رمز البريد خلال خمس دقائق.');
     });
    }
   }catch(error){if(rev===revision){body.innerHTML='<button class="btn outline" data-turn="0">إعادة المحاولة</button>';msg(notice,error.message,true);}}

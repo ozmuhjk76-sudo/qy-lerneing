@@ -20,23 +20,40 @@ export async function canManage(t,uid){
  }catch{return false;}
 }
 export const signIn=(email,password)=>authPost('token?grant_type=password',{email:email.trim().toLowerCase(),password});
+async function studyDevice(op,refresh_token){
+ const r=await fetch('/api/study-session',{method:'POST',headers:{'Content-Type':'application/json','X-QY-Study':'1'},body:JSON.stringify({op,refresh_token})});
+ if(!r.ok)throw Object.assign(Error('سجّل دخول الطالب للمتابعة.'),{status:r.status});
+ if(op!=='forget')return r.json();
+}
+export async function trustDevice(){
+ const s=stored('student');
+ if(s?.study_device)return;
+ if(!s?.refresh_token)throw Error('أعد الدخول بحساب الطالب.');
+ const next=await studyDevice('remember',s.refresh_token);
+ if(stored('student')?.access_token===s.access_token)save('student',next);
+}
+export async function restoreStudy(){
+ if(has('student'))return;
+ try{const s=await studyDevice('restore');if(!has('student'))save('student',s);}catch{}
+}
 const memory=new Map(),refresh=new Map();
 function stored(role){if(memory.has(role))return memory.get(role);try{return JSON.parse(sessionStorage.getItem('qy:'+role)||'null');}catch{return null;}}
 export const has=role=>Boolean(stored(role)?.access_token);
 export function save(role,value){
  if(!value?.access_token||!stored(role)?.access_token)try{sessionStorage.removeItem('qy-team-'+role);}catch{}
- const s=value?.access_token?{access_token:value.access_token,refresh_token:value.refresh_token,expires_at:Number(value.expires_at)||Math.floor(Date.now()/1000)+Number(value.expires_in||3600)}:null;
+ const s=value?.access_token?{study_device:role==='student'&&Boolean(value.study_device),access_token:value.access_token,refresh_token:value.refresh_token,expires_at:Number(value.expires_at)||Math.floor(Date.now()/1000)+Number(value.expires_in||3600)}:null;
  memory.set(role,s);try{if(s)sessionStorage.setItem('qy:'+role,JSON.stringify(s));else sessionStorage.removeItem('qy:'+role);}catch{}window.dispatchEvent(new Event('qy-session'));return s;
 }
 export async function token(role){
  const old=stored(role);if(!old){throw Object.assign(Error('سجّل الدخول للمتابعة.'),{status:401});}
  if(old.expires_at>Date.now()/1000+45)return old.access_token;
- if(!refresh.has(role))refresh.set(role,authPost('token?grant_type=refresh_token',{refresh_token:old.refresh_token}).then(s=>{if(stored(role)?.access_token!==old.access_token)throw Object.assign(Error('تغيّرت الجلسة.'),{status:401});return save(role,s).access_token;}).catch(e=>{if([400,401,403].includes(e.status)&&stored(role)?.access_token===old.access_token){save(role,null);e.status=401;}throw e;}).finally(()=>refresh.delete(role)));
+ if(!refresh.has(role))refresh.set(role,(old.study_device?studyDevice('restore'):authPost('token?grant_type=refresh_token',{refresh_token:old.refresh_token})).then(s=>{if(stored(role)?.access_token!==old.access_token)throw Object.assign(Error('تغيّرت الجلسة.'),{status:401});return save(role,s).access_token;}).catch(e=>{if([400,401,403].includes(e.status)&&stored(role)?.access_token===old.access_token){save(role,null);e.status=401;}throw e;}).finally(()=>refresh.delete(role)));
  return refresh.get(role);
 }
 export async function logout(role){
  try{sessionStorage.removeItem('qy-team-'+role);}catch{}
  if(role==='student'&&has('admin'))await logout('admin');
+ if(role==='student'&&typeof location!=='undefined'&&location.origin===PRODUCTION)await studyDevice('forget').catch(()=>{});
  const old=stored(role);save(role,null);if(old)await http('/auth/v1/logout?scope=local',{method:'POST',token:old.access_token}).catch(()=>{});}
 export async function member(uid,inviter,t){
  const q='qy_members'+filter(uid)+'&select=member_no,inviter_code';const found=await rest(q,t);if(found[0])return found[0];

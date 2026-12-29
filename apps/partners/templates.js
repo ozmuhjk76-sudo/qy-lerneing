@@ -32,11 +32,11 @@ export function entranceHero(){
 
 export function planExplorer(){
   return `<section id="level-plan" class="net-panel net-plan" tabindex="-1" aria-labelledby="plan-title">
-    <div class="net-heading"><span class="net-icon">${symbol('branch')}</span><div><h2 id="plan-title">كيف تُحتسب العمولة؟</h2><p>مثال حسابي للتوضيح فقط، خاضع لتغطية ميزانية المبيعات.</p></div></div>
+    <div class="net-heading"><span class="net-icon">${symbol('branch')}</span><div><h2 id="plan-title">كيف تُحتسب العمولة؟</h2><p>محاكاة فقط. يُحتسب 30 دولارًا لكل مستوى مكتمل من المبيعات المعتمدة. الصرف بالدولار غير مفعّل.</p></div></div>
     <p>اختر مستوى لترى عدد مشتريات الدورات المعتمدة اللازمة في كل فرع، وإجمالي العمولة حتى ذلك المستوى.</p>
-    <div class="level-switch" role="group" aria-label="اختر مستوى المثال">${[1,2].map(n=>`<button type="button" data-level="${n}" aria-pressed="${n===1}">المستوى ${num(n)}</button>`).join('')}</div>
-    <div class="plan-out" aria-live="polite"><div class="plan-sides"><span>الفرع الأيمن <strong data-plan-side>١</strong></span><span>الفرع الأيسر <strong data-plan-side>١</strong></span></div><div class="plan-reward"><span>إجمالي العمولة في هذا المثال</span><b><span data-plan-reward>١٤٬٠٠٠</span> <small>ريال يمني</small></b></div></div>
-    <p class="net-note">يسجّل المدير الشركاء يدويًا بعد اعتماد دفع 100 دولار للدورة. لا تُمنح عمولة للتسجيل أو الشراء الشخصي. يعتمد الاستحقاق على مبيعات تعليمية موثّقة وصافي الإيراد، وتُعكس النقاط عند الاسترداد.</p>
+    <div class="level-switch" role="group" aria-label="اختر مستوى المثال">${[1,2,3].map(n=>`<button type="button" data-level="${n}" aria-pressed="${n===1}">المستوى ${num(n)}</button>`).join('')}</div>
+    <div class="plan-out" aria-live="polite"><div class="plan-sides"><span>الفرع الأيمن <strong data-plan-side>١</strong></span><span>الفرع الأيسر <strong data-plan-side>١</strong></span></div><div class="plan-reward"><span>إجمالي العمولة في هذا المثال</span><b><span data-plan-reward>٣٠</span> <small>دولار أمريكي</small></b></div></div>
+    <p class="net-note">قدّم طلبك من بوابة الطالب وأكّد بريدك. تتطلب الشراكة اعتماد 100 دولار للدورة وموافقة الإدارة. لا تُمنح عمولة للتسجيل أو الشراء الشخصي. يعتمد الاستحقاق على مبيعات تعليمية موثّقة وصافي الإيراد، وتُعكس النقاط عند الاسترداد.</p>
   </section>`;
 }
 
@@ -47,7 +47,7 @@ export function wirePlan(el){
     const level=Number(choice.dataset.level);
     plan.querySelectorAll('[data-level]').forEach(b=>b.setAttribute('aria-pressed',String(b===choice)));
     plan.querySelectorAll('[data-plan-side]').forEach(n=>n.textContent=num(2**level-1));
-    plan.querySelector('[data-plan-reward]').textContent=num(14000*level);
+    plan.querySelector('[data-plan-reward]').textContent=num(30*level);
   });
 }
 export function historyRows(list){

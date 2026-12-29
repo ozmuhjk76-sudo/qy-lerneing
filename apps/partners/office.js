@@ -87,8 +87,9 @@ async function mountOffice(el,leave){
   <p>${tr('يكتب الطالب رقمك عند التسجيل. يُحجز اليمين ثم اليسار ثم أقرب مقعد متاح. عند امتلاء الفريق تنتظر الإحالة فتح مقعد. لا عمولة على التسجيل.','Enter the code at registration. Placement fills right, left, then the closest available slot. Referrals wait when full. No commission for signing up.')}</p></section>
   <div class="binary-pair">${leg('right')}${leg('left')}</div>
   <section class="panel"><h2>${tr('الموازنة','Matching')}</h2><p>${r.live?tr('احتساب مفعّل','Accrual active'):tr('الأرقام للتجربة فقط. الاحتساب المالي متوقف.','Preview only. Accrual is off.')} · ${r.cadence==='week'?tr('تسوية أسبوعية','Weekly review'):tr('تسوية شهرية','Monthly review')}</p>
-  ${r.targets.map((t,i)=>`<div class="binary-line"><strong>${r.stage>i?'✓ ':''}${tr('المرحلة','Stage')} ${fmt(i+1)}</strong><bdi>${fmt(t)} + ${fmt(t)}</bdi><span>${money(r.rates[i])}</span></div>`).join('')}
+  ${(r.live?r.targets:[]).map((t,i)=>`<div class="binary-line"><strong>${r.stage>i?'✓ ':''}${tr('المرحلة','Stage')} ${fmt(i+1)}</strong><bdi>${fmt(t)} + ${fmt(t)}</bdi><span>${money(r.rates[i])}</span></div>`).join('')}
   <p>${tr('كل مبيعة مؤهلة تمنح نقطة. يُشترط توفر ميزانية كل مبيعة عند الموازنة، وتُرحّل النقاط غير المستخدمة.','Each qualified sale earns a point. Unused points carry forward. Matching also requires sufficient budget on every sale.')}</p></section>
+  <div data-level-preview></div>
   ${graph(r)}
   <details class="panel"><summary>${tr('إحالاتي','My referrals')} · ${fmt(r.referrals.length)}</summary>
   ${r.referrals.map(x=>`<p><bdi>${esc(x.code)}</bdi> · ${x.parent?esc(x.parent)+' · '+(x.side==='right'?tr('يمين','Right'):tr('يسار','Left')):tr('بانتظار التسكين','Awaiting placement')}</p>`).join('')}</details>
@@ -98,6 +99,8 @@ async function mountOffice(el,leave){
   <h3>${tr('سجل العمليات','Ledger')}</h3>
   ${r.ledger.slice(0,20).map(x=>`<div class="binary-line"><span>${esc(lang()?x.kind:eventLabel(x.kind))}</span><bdi>${money(x.amount)}</bdi><small>${new Date(x.posted).toLocaleDateString(locale,{timeZone:'Asia/Aden'})}</small></div>`).join('')||tr('لا توجد حركات بعد.','No activity yet.')}
   <div class="actions">${page?btn(tr('السابق','Previous'),'data-turn-ledger="-1"'):''}${r.ledger.length>20?btn(tr('التالي','Next'),'data-turn-ledger="1"'):''}</div></section></section>`;
+  const level=el.querySelector('[data-level-preview]');
+  import('./application.js').then(x=>x.preview(level,'partner'));
   wire(el,false,draw);
   el.querySelector('[data-refresh]').onclick=()=>draw();
   el.querySelector('[data-exit]').onclick=async()=>{await logout('partner');leave();};

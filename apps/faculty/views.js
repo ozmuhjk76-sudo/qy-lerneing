@@ -34,8 +34,8 @@ async function facultyPage(el){
   ${field('التخصص أو المقرر المقترح','specialty','text',`required minlength="2" maxlength="180" value="${esc(a?.specialty||nom?.title)}"`)}${area('الخبرات وخطة التدريس',true,1600)}
   ${paymentFields({...meta,country:a?.country||meta.country,name_ar:a?.full_name||meta.name_ar,phone:a?.phone||meta.phone})}${submit('إرسال طلب التدريس')}</form></section>`;
  }
- fill(el,frame('بوابة المدرّسين والمدرّبين',(meta.name_ar||meta.name_en||'عضو الأكاديمية')+' · '+codeOf(m.member_no),
- `<div class="actions">${link('/#support','تواصل مع الإدارة','outline')}<button class="btn outline" data-out>تسجيل الخروج</button></div>${banner}${state}${portfolio('faculty',files,a?.status==='rejected')}${body}`),'student');
+ fill(el,frame('مساحة التدريس',(meta.name_ar||meta.name_en||'عضو الأكاديمية')+' · '+codeOf(m.member_no),
+ `<header class="binary-banner" style="background:linear-gradient(115deg,#192e4c,#325c77);margin-bottom:1rem"><div><small>هيئة التدريس</small><h2>التدريب والمحاضرات</h2><p>تابع طلب التدريس ومقرراتك وتكليفات الطلاب من هذه المساحة.</p></div><a class="btn gold" href="/#student">حساب الطالب</a></header><div class="actions">${link('/#support','تواصل مع الإدارة','outline')}<button class="btn outline" data-out>تسجيل الخروج</button></div>${banner}${state}${portfolio('faculty',files,a?.status==='rejected')}${body}`),'student');
  el.querySelector('[data-out]').onclick=async()=>{await logout('student');location.href='/#faculty';};
  const refresh=()=>facultyPage(el);
  bindPortfolio(el,'faculty',files,refresh);
