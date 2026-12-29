@@ -36,6 +36,7 @@ async function render(focus=false){
  main.firstElementChild?.dispatchEvent(new Event('qy-leave'));const el=document.createElement('div');main.replaceChildren(el);window.scrollTo(0,0);if(focus)main.focus({preventScroll:true});
  try{
  if(['faculty','faculty-register','faculty-login','live','support','room'].includes(route)){await education(el,route,q);return;}
+ if(route==='welcome'||route==='coach'){document.title=(route==='coach'?'المدرّب':'مكتب الاستقبال')+' | أكاديمية QY';return await (await import('../apps/staff/view.js')).workspace(el,route==='coach'?'coach':'host');}
  if(route==='home'){home(el);return;}
  if(track||route==='catalog'){
   await syncCatalog(rest).catch(()=>{});
@@ -51,4 +52,15 @@ async function render(focus=false){
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 window.addEventListener('hashchange',()=>render(true));window.addEventListener('qy-render',()=>render());
 datesLoop();
+const help=document.createElement('a');
+help.href='/#welcome';help.className='qy-concierge';help.textContent='سارة · الاستقبال';
+function showHelp(){help.hidden=!['','#home','#help','#about','#pricing','#catalog','#register','#login'].includes(location.hash.split('?')[0])||location.pathname.startsWith('/partner');}
+showHelp();window.addEventListener('hashchange',showHelp);document.body.append(help);
+function measure(fault){
+ const key=location.hash.slice(1).split('?')[0]||'home';
+ const route=['home','catalog','classroom','partner','login','student','register'].includes(key)?key:'other';
+ rest('rpc/qy_staff_inbox',undefined,'POST',{op:'pulse',d:{route,ms:Math.round(performance.getEntriesByType('navigation')[0]?.duration||0),fault}}).catch(()=>{});
+}
+window.addEventListener('load',()=>setTimeout(()=>measure('no'),0),{once:true});
+window.addEventListener('error',()=>measure('yes'),{once:true});
 handleReturn().then(()=>render()).catch(async e=>{await render();msg(main.querySelector('[role=status]'),e.message,true);});

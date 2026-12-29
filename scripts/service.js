@@ -24,6 +24,7 @@ const memory=new Map(),refresh=new Map();
 function stored(role){if(memory.has(role))return memory.get(role);try{return JSON.parse(sessionStorage.getItem('qy:'+role)||'null');}catch{return null;}}
 export const has=role=>Boolean(stored(role)?.access_token);
 export function save(role,value){
+ if(!value?.access_token||!stored(role)?.access_token)try{sessionStorage.removeItem('qy-team-'+role);}catch{}
  const s=value?.access_token?{access_token:value.access_token,refresh_token:value.refresh_token,expires_at:Number(value.expires_at)||Math.floor(Date.now()/1000)+Number(value.expires_in||3600)}:null;
  memory.set(role,s);try{if(s)sessionStorage.setItem('qy:'+role,JSON.stringify(s));else sessionStorage.removeItem('qy:'+role);}catch{}window.dispatchEvent(new Event('qy-session'));return s;
 }
@@ -34,6 +35,7 @@ export async function token(role){
  return refresh.get(role);
 }
 export async function logout(role){
+ try{sessionStorage.removeItem('qy-team-'+role);}catch{}
  if(role==='student'&&has('admin'))await logout('admin');
  const old=stored(role);save(role,null);if(old)await http('/auth/v1/logout?scope=local',{method:'POST',token:old.access_token}).catch(()=>{});}
 export async function member(uid,inviter,t){

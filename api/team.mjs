@@ -34,7 +34,7 @@ async function completion(key,agent,data,body){
  const fault=await r.json().catch(()=>({}));
  const id=String(fault.error?.code||fault.error?.type||'no_code');
  console.warn('QY model unavailable',r.status,/^[a-z_]{1,40}$/i.test(id)?id:'other');
- throw Object.assign(errors(r.status===429?429:r.status===402?402:502),{reason:'provider_'+r.status+'_'+(/^[a-z_]{1,40}$/i.test(id)?id:'other')});
+ throw Object.assign(errors(r.status===429?429:r.status===402?402:id==='customer_verification_required'?424:502),{reason:'provider_'+r.status+'_'+(/^[a-z_]{1,40}$/i.test(id)?id:'other')});
  }
  const answer=(await r.json()).choices?.[0]?.message?.content;
  if(typeof answer!=='string'||!answer.trim())throw errors(502);
@@ -77,7 +77,7 @@ export default async function handler(req,res){
   if(sample)res.setHeader('Cache-Control','public, s-maxage=86400');
   res.json({answer});
  }catch(err){
-  const status=[400,402,403,429,502,503].includes(err.code)?err.code:503;
-  res.status(status).json({...(sample?{reason:err.reason}:{}),error:status===403?'هذه الخدمة تتطلب تسجيل الدخول والصلاحية المناسبة.':status===429?'بلغت المحادثات حد الاستخدام. حاول لاحقًا.':status===402?'الرصيد المتاح للنموذج غير كافٍ.':'تعذّر الاتصال بالخدمة. استخدم الأدوات المباشرة.'});
+  const status=[400,402,403,424,429,502,503].includes(err.code)?err.code:503;
+  res.status(status).json({...(sample?{reason:err.reason}:{}),error:status===424?'تحتاج بوابة الذكاء الاصطناعي إلى تحقق مالك الحساب. الأدوات المباشرة متاحة.':status===403?'هذه الخدمة تتطلب تسجيل الدخول والصلاحية المناسبة.':status===429?'بلغت المحادثات حد الاستخدام. حاول لاحقًا.':status===402?'الرصيد المتاح للنموذج غير كافٍ.':'تعذّر الاتصال بالخدمة. استخدم الأدوات المباشرة.'});
  }
 }

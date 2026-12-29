@@ -1,0 +1,31 @@
+.qy-concierge{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:15px;z-index:12;color:white;background:#073739;border:1px solid #e6c58a;border-radius:40px;padding:11px 19px;text-decoration:none;box-shadow:0 6px 20px #07373930;font-weight:700;font-size:15px}
+.qyteam{--ink:#093937;--gold:#f2cc89;color:var(--ink);padding-block:24px 70px}
+.qyteam *{min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
+.qyteam .banner{padding:clamp(18px,3vw,36px);background:radial-gradient(ellipse at bottom left,#206357,transparent 62%),#0b3536;color:#fff;border-radius:22px;margin:18px 0}
+.qyteam h1,.qyteam h2,.qyteam h3,.qyteam p{margin:0 0 10px;line-height:1.65}
+.qyteam .banner h1{font-size:clamp(25px,3.6vw,40px);color:#fff}
+.qyteam .banner small{color:var(--gold)}
+.qyteam .people,.qyteam .layout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:15px 0}
+.qyteam .layout{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}
+.qyteam .person,.qyteam .box{border:1px solid #d2e1dc;border-radius:18px;padding:clamp(12px,2vw,23px);text-align:start;background:white;color:var(--ink)}
+.qyteam .person{display:grid;gap:4px;cursor:pointer;font:inherit}
+.qyteam .person[aria-pressed=true]{background:#ecf7f2;border-color:#196658;box-shadow:inset 0 0 0 1px #196658}
+.qyteam .avatar{width:52px;height:52px;display:inline-grid;place-items:center;background:var(--badge);border-radius:50%;color:#fff;flex-shrink:0}
+.qyteam .avatar svg{width:29px;height:29px}
+.qyteam .line{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.qyteam small,.qyteam .sub{font-size:14px;color:#4b665e}
+.qyteam .line+.line,.qyteam .box+.box,.qyteam form{margin-top:14px}
+.qyteam button,.qyteam textarea,.qyteam select,.qyteam input{font:inherit}
+.qyteam .chip{border:1px solid #c9dbd4;color:#154a44;background:#f8fcfa;border-radius:12px;padding:9px 13px;cursor:pointer;font-size:14px;text-decoration:none}
+.qyteam .chip:hover,.qyteam .chip[aria-pressed=true]{background:#d7ede3}
+.qyteam .chat{padding:14px 0;max-height:55vh;overflow:auto;min-height:145px;scrollbar-width:thin}
+.qyteam .bubble{max-width:96%;white-space:pre-wrap;line-height:1.8;background:#f0f5f2;padding:14px;border-radius:15px 3px 15px 15px;margin-bottom:10px;width:fit-content}
+.qyteam .mine{background:#103e3d;color:#fff;margin-right:auto;border-radius:3px 15px 15px 15px}
+.qyteam .bubble small{display:block;margin-bottom:4px;font-weight:bold}
+.qyteam textarea,.qyteam select{padding:11px;border:1px solid #b5cac4;border-radius:12px;width:100%;font-size:16px;background:#fff;margin:5px 0 10px}
+.qyteam textarea{resize:vertical;min-height:78px}
+.qyteam .event{border-top:1px solid #d6e3dd;padding-block:14px;white-space:pre-wrap}
+.qyteam .notice{background:#fff2ce;color:#68420c;border-radius:12px;padding:12px;margin:8px 0}
+.qyteam .notice:empty{display:none}
+.qyteam button:disabled{opacity:.6;cursor:wait}
+@media(max-width:820px){.qyteam .layout{grid-template-columns:1fr}.qyteam .people{grid-template-columns:1fr 1fr}.qyteam .person{font-size:15px}.qyteam .chip{padding:9px}.qyteam .person small{font-size:12px}.qyteam .avatar{width:44px;height:44px}.qyteam .box{padding:15px}}
