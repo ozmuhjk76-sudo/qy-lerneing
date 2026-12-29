@@ -57,8 +57,6 @@ async function workspace(el,initial,boss=false){
    b.textContent=on?'إيقاف القراءة':'استماع';
    b.setAttribute('aria-pressed',String(on));
   }
-  const state=$('#audioState');
-  if(state)state.textContent=status;
   const note=$('#speechNote');
   if(note)note.textContent=status;
  }
@@ -80,7 +78,6 @@ async function workspace(el,initial,boss=false){
  <div class="line" id="quickStaff"></div>
  <form id="askStaff"><label>رسالتك<textarea name="ask" maxlength="1000" required rows="2" placeholder="اكتب سؤالك هنا…"></textarea></label>
  <div class="line"><button class="btn primary" type="submit">إرسال</button>${chip('mic','الميكروفون')}${chip('voice','قراءة تلقائية')}${chip('loop','حوار صوتي')}</div>
- <p class="sub" id="audioState"></p>
  <label class="check"><input id="generative" type="checkbox"> أوافق على إرسال سؤالي وآخر أربع رسائل وسياق مختصر إلى مزوّد الذكاء الاصطناعي عند توفره</label>
  <label class="check"><input id="saveTalk" type="checkbox"> حفظ المحادثة في هذا التبويب حتى الخروج</label>
  <div class="line">${chip('forget','مسح المحادثات')}</div></form>

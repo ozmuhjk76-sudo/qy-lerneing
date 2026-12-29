@@ -38,8 +38,8 @@
 .qyteam .listen[aria-pressed=true]{background:#103e3d;color:#fff}
 .qyteam .listen[aria-pressed=true]:before{background:currentColor;height:10px;width:10px;border:0}
 .qyteam #speechNote{color:#335c54;font-size:14px;padding:7px 0}
-.qyteam #speechNote:empty,.qyteam #audioState:empty{display:none}
+.qyteam #speechNote:empty{display:none}
 .qyteam #staffTitle{padding-bottom:10px;border-bottom:1px solid #e1ebe6;flex-wrap:nowrap}
 .qyteam .chip{min-height:42px}
 .qyteam .chip:disabled{cursor:not-allowed}
-@media(max-width:510px){.qyteam #quickStaff,.qyteam #askStaff>.line:first-of-type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.qyteam .banner{font-size:14px;padding:15px}.qyteam .bubble{padding:12px;font-size:16px}.qyteam #audioState{display:none}}
+@media(max-width:510px){.qyteam #quickStaff,.qyteam #askStaff>.line:first-of-type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.qyteam .banner{font-size:14px;padding:15px}.qyteam .bubble{padding:12px;font-size:16px}}
