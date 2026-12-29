@@ -11,7 +11,7 @@ const label=k=>team[k]?.[0]||'المدير';
 const avatar=k=>`<span class="avatar" style="--badge:${team[k][2]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${team[k][3]}"/></svg></span>`;
 const names={open:'جديدة',busy:'قيد العمل',done:'مكتملة',waiting:'بانتظار موافقة',approved:'معتمدة',rejected:'مرفوضة',report:'تقرير',review:'طلب موافقة',task:'مهمة',incident:'تنبيه',handoff:'إحالة',decision:'قرار'};
 const chip=(act,txt)=>`<button class="chip" type="button" data-act="${act}">${esc(txt)}</button>`;
-const questions={host:['ما الدورات المتاحة؟','كيف أسجل؟','طرق الدفع','برنامج الشركاء'],coach:['اشرح الدرس','تمرين سريع','خطة التعلم'],dev:['قياس الصفحات','تقرير الأداء'],guard:['فحص الصلاحيات','تقرير المخاطر']};
+const questions={host:['ما الدورات المتاحة؟','تجربة درس مجاني','كيف أسجل؟','طرق الدفع'],coach:['اشرح الدرس','تمرين سريع','خطة التعلم'],dev:['قياس الصفحات','تقرير الأداء'],guard:['فحص الصلاحيات','تقرير المخاطر']};
 const pageLabels={home:'الرئيسية',catalog:'المسارات',classroom:'الدورة',partner:'الشركاء',login:'الدخول',student:'الطالب',register:'التسجيل',other:'أخرى'};
 function diagnostic(data){
  const h=data.health;
@@ -91,7 +91,7 @@ async function workspace(el,initial,boss=false){
   <label>تعليمات أو ملاحظة<textarea id="instruction" rows="3" maxlength="1100"></textarea></label>
   <div class="line">${chip('task','إنشاء مهمة')}${chip('review','طلب موافقة')}${chip('handoff','إرسال رسالة')}</div>
   <div class="line">${chip('report','حفظ آخر رد كتقرير')}${chip('forward','إحالة آخر رد للمختص')}</div>`:
-  `<h2>${a==='host'?'روابط سريعة':'أدوات المتدرب'}</h2><div class="line">${(a==='host'?[['catalog','الدورات'],['register','إنشاء حساب'],['login','الدخول'],['recover','استعادة الحساب'],['pricing','الرسوم']]:[['classroom','دورتي'],['live','المحاضرات الحية']]).map(([k,v])=>`<a class="chip" href="/#${k}">${v}</a>`).join('')}<a class="chip" href="/#support">دعم الإدارة</a></div>
+  `<h2>${a==='host'?'روابط سريعة':'أدوات المتدرب'}</h2><div class="line">${(a==='host'?[['trial','تجربة مجانية'],['catalog','الدورات'],['register','إنشاء حساب'],['login','الدخول'],['recover','استعادة الحساب'],['pricing','الرسوم']]:[['classroom','دورتي'],['live','المحاضرات الحية']]).map(([k,v])=>`<a class="chip" href="/#${k}">${v}</a>`).join('')}<a class="chip" href="/#support">دعم الإدارة</a></div>
   <h3 style="margin-top:22px">طلب مساعدة</h3><label>اكتب فقط ما تريد إرساله للفريق<textarea id="instruction" rows="3" maxlength="790"></textarea></label>
   <div class="line">${chip('transfer','إحالة للمبرمج')}${chip('secure','بلاغ للحماية')}</div>`;
  }
