@@ -18,7 +18,7 @@
 .qyteam button,.qyteam textarea,.qyteam select,.qyteam input{font:inherit}
 .qyteam .chip{border:1px solid #c9dbd4;color:#154a44;background:#f8fcfa;border-radius:12px;padding:9px 13px;cursor:pointer;font-size:14px;text-decoration:none}
 .qyteam .chip:hover,.qyteam .chip[aria-pressed=true]{background:#d7ede3}
-.qyteam .chat{padding:14px 0;max-height:55vh;overflow:auto;min-height:145px;scrollbar-width:thin}
+.qyteam .chat{padding:14px 0;min-height:0;scrollbar-width:thin}
 .qyteam .bubble{max-width:96%;white-space:pre-wrap;line-height:1.8;background:#f0f5f2;padding:14px;border-radius:15px 3px 15px 15px;margin-bottom:10px;width:fit-content}
 .qyteam .mine{background:#103e3d;color:#fff;margin-right:auto;border-radius:3px 15px 15px 15px}
 .qyteam .bubble small{display:block;margin-bottom:4px;font-weight:bold}
@@ -29,3 +29,17 @@
 .qyteam .notice:empty{display:none}
 .qyteam button:disabled{opacity:.6;cursor:wait}
 @media(max-width:820px){.qyteam .layout{grid-template-columns:1fr}.qyteam .people{grid-template-columns:1fr 1fr}.qyteam .person{font-size:15px}.qyteam .chip{padding:9px}.qyteam .person small{font-size:12px}.qyteam .avatar{width:44px;height:44px}.qyteam .box{padding:15px}}
+.qyteam .chat{display:grid;gap:12px;overflow:visible}
+.qyteam .chat .bubble{margin-bottom:0;max-width:100%}
+.qyteam .past summary{color:#175a50;font-size:14px;cursor:pointer;padding:9px 0;border-bottom:1px solid #e0ebe6}
+.qyteam .past .bubble{margin-top:10px}
+.qyteam .listen{display:flex;align-items:center;gap:7px;min-height:42px;border:1px solid #b8d8cd;background:#fff;color:#135649;font-size:14px;font-weight:700;padding:6px 15px;border-radius:24px;margin-top:10px;cursor:pointer}
+.qyteam .listen:before{content:'';border:6px solid transparent;border-right:0;border-left:10px solid currentColor}
+.qyteam .listen[aria-pressed=true]{background:#103e3d;color:#fff}
+.qyteam .listen[aria-pressed=true]:before{background:currentColor;height:10px;width:10px;border:0}
+.qyteam #speechNote{color:#335c54;font-size:14px;padding:7px 0}
+.qyteam #speechNote:empty,.qyteam #audioState:empty{display:none}
+.qyteam #staffTitle{padding-bottom:10px;border-bottom:1px solid #e1ebe6;flex-wrap:nowrap}
+.qyteam .chip{min-height:42px}
+.qyteam .chip:disabled{cursor:not-allowed}
+@media(max-width:510px){.qyteam #quickStaff,.qyteam #askStaff>.line:first-of-type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.qyteam .banner{font-size:14px;padding:15px}.qyteam .bubble{padding:12px;font-size:16px}.qyteam #audioState{display:none}}

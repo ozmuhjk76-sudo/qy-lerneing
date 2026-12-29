@@ -1,3 +1,4 @@
+import {reader,audioHelp} from './speech.js';
 import {has,token,rest} from '../../scripts/service.js';
 import {esc} from '../../scripts/ui.js';
 import {guide,exercise,normalize,lessonText} from './tools.js';
@@ -43,7 +44,30 @@ async function workspace(el,initial,boss=false){
  const notify=t=>{if(el.isConnected&&$('.notice'))$('.notice').textContent=t;};
  const remember=()=>{if($('#saveTalk')?.checked)try{sessionStorage.setItem('qy-team-'+role,JSON.stringify(history));}catch{notify('تعذّر حفظ المحادثة في هذا التبويب.');}};
  const clearSaved=()=>{try{sessionStorage.removeItem('qy-team-'+role);}catch{}};
- const endAudio=()=>{loop=false;recognition?.abort();window.speechSynthesis?.cancel();};
+ const player=reader();
+ let reading=null;
+ function controls(status=''){
+  if(disposed)return;
+  for(const [id,on,title] of [['voice',readVoice,readVoice?'إيقاف القراءة التلقائية':'قراءة تلقائية'],['loop',loop,loop?'إنهاء الحوار':'حوار صوتي'],['mic',!!recognition,recognition?'إيقاف الميكروفون':'الميكروفون']]){
+   const b=$('[data-act='+id+']');if(!b)continue;
+   b.setAttribute('aria-pressed',String(on));b.textContent=title;
+  }
+  for(const b of el.querySelectorAll('[data-play]')){
+   const on=b.dataset.play===reading;
+   b.textContent=on?'إيقاف القراءة':'استماع';
+   b.setAttribute('aria-pressed',String(on));
+  }
+  const state=$('#audioState');
+  if(state)state.textContent=status;
+  const note=$('#speechNote');
+  if(note)note.textContent=status;
+ }
+ function endAudio(){
+  loop=false;reading=null;player.stop();
+  const rec=recognition;recognition=null;
+  try{rec?.abort();}catch{}
+  controls();
+ }
  el.addEventListener('qy-leave',()=>{disposed=true;clearInterval(clock);endAudio();},{once:true});
  el.innerHTML=`<section dir="rtl" lang="ar" class="container qyteam">
  <a class="inline" href="${boss?'/admin/':initial==='coach'?'/#classroom':'/#home'}">${boss?'العودة إلى الإدارة':initial==='coach'?'العودة للدورة':'الرئيسية'}</a>
@@ -52,9 +76,10 @@ async function workspace(el,initial,boss=false){
  ${boss?'<div class="people"></div>':''}<div class="notice" role="alert"></div>
  <div class="layout"><div><section class="box">
  <div class="line" id="staffTitle"></div><div class="chat" role="log" aria-live="polite"></div>
+ <p id="speechNote" role="status"></p>
  <div class="line" id="quickStaff"></div>
  <form id="askStaff"><label>رسالتك<textarea name="ask" maxlength="1000" required rows="2" placeholder="اكتب سؤالك هنا…"></textarea></label>
- <div class="line"><button class="btn primary" type="submit">إرسال</button>${chip('mic','الميكروفون')}${chip('voice','سماع الرد')}${chip('loop','حوار صوتي')}</div>
+ <div class="line"><button class="btn primary" type="submit">إرسال</button>${chip('mic','الميكروفون')}${chip('voice','قراءة تلقائية')}${chip('loop','حوار صوتي')}</div>
  <p class="sub" id="audioState"></p>
  <label class="check"><input id="generative" type="checkbox"> أوافق على إرسال سؤالي وآخر أربع رسائل وسياق مختصر إلى مزوّد الذكاء الاصطناعي عند توفره</label>
  <label class="check"><input id="saveTalk" type="checkbox"> حفظ المحادثة في هذا التبويب حتى الخروج</label>
@@ -76,15 +101,21 @@ async function workspace(el,initial,boss=false){
  function showMessages(){
   const list=recent(current);
   const intro={host:'أهلًا بك، أنا سارة. أساعدك في اختيار الدورة والتسجيل ومتابعة طلبك.',coach:'ابدأ بشرح درس اليوم أو تمرين مستخرج من نصه. تمارين الجلسة لا تغيّر نتيجتك الرسمية.',dev:'أستطيع قياس استجابة الصفحات وإعداد تقرير بالأخطاء المرصودة. التعديلات البرمجية تحتاج مراجعة ونشرًا مستقلًا.',guard:'أراجع حماية الجداول وحاويات المستندات وامتدادات ملفات الدورة. يمكنك إحالة النتائج إلى رائد.'};
-  $('.chat').innerHTML=list.length?list.map(x=>`<div class="bubble ${x.role==='user'?'mine':''}">${x.role==='user'?'':`<small>${esc(x.source)}</small>`}${esc(x.text)}</div>`).join(''):`<div class="bubble">${intro[current]}</div>`;
-  $('.chat').scrollTop=$('.chat').scrollHeight;
+  const message=(x,i)=>{
+   const mine=x.role==='user';
+   const play=mine||!player.available?'':'<button type="button" class="listen" data-play="'+i+'" aria-pressed="false">استماع</button>';
+   return '<div class="bubble '+(mine?'mine':'')+'">'+(mine||!x.source?'':'<small>'+esc(x.source)+'</small>')+'<div>'+esc(x.text)+'</div>'+play+'</div>';
+  };
+  const count=Math.max(0,list.length-(list.at(-1)?.role==='assistant'?2:1));
+  const previous=count?'<details class="past"><summary>الرسائل السابقة ('+count+')</summary>'+list.slice(0,count).map(message).join('')+'</details>':'';
+  $('.chat').innerHTML=previous+(list.length?list.slice(count).map((x,i)=>message(x,i+count)).join(''):message({text:intro[current]},'intro'));
  }
  function cards(){
   if(!boss)return;
   $('.people').innerHTML=Object.keys(team).map(k=>`<button type="button" class="person" aria-pressed="${current===k}" data-person="${k}">${avatar(k)}<b>${label(k)}</b><span>${team[k][1]}</span><small>${busy&&current===k?'يعالج طلبك':!navigator.onLine?'غير متصل':desk.items?.some(i=>i.dest===k&&i.state==='busy')?'مهمة قيد العمل':desk.items?'الأدوات متصلة':'جارٍ الاتصال'}</small><small>${desk.stats?.[k]?.pending||0} مفتوحة · ${desk.stats?.[k]?.done||0} منجزة</small></button>`).join('');
  }
  function select(a){
-  endAudio();current=a;input.value='';cards();showMessages();
+  readVoice=false;endAudio();current=a;input.value='';cards();showMessages();
   $('#staffTitle').innerHTML=avatar(a)+`<div><b>${label(a)} · ${team[a][1]}</b><div class="sub">أدوات مباشرة · محادثة عربية</div></div>`;
   $('#quickStaff').innerHTML=questions[a].map((q,i)=>chip('q'+i,q)).join('');
   $('#actionsStaff').innerHTML=boss?`<h2>توجيه العمل</h2><label>إلى<select id="target">${Object.keys(team).map(k=>`<option value="${k}" ${a===k?'selected':''}>${label(k)}</option>`).join('')}</select></label>
@@ -95,30 +126,54 @@ async function workspace(el,initial,boss=false){
   <h3 style="margin-top:22px">طلب مساعدة</h3><label>اكتب فقط ما تريد إرساله للفريق<textarea id="instruction" rows="3" maxlength="790"></textarea></label>
   <div class="line">${chip('transfer','إحالة للمبرمج')}${chip('secure','بلاغ للحماية')}</div>`;
  }
- function voice(text){
-  if(!readVoice||!window.speechSynthesis)return;
-  const line=new SpeechSynthesisUtterance(text.slice(0,900));
-  const speaker=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ar'));
-  line.lang=speaker?.lang||'ar-SA';if(speaker)line.voice=speaker;
-  line.onend=()=>{if(loop&&!disposed)startMic();};
-  line.onerror=()=>{loop=false;notify('تعذّر نطق الرد. تحقق من توفر صوت عربي في الجهاز.');};
-  speechSynthesis.cancel();speechSynthesis.speak(line);
+ function voice(text,id){
+  if(disposed||!text)return;
+  const resume=loop;endAudio();loop=resume;
+  reading=String(id);
+  controls('جارٍ تجهيز الصوت…');
+  player.play(text,{
+   started:()=>controls('جارٍ قراءة الرد…'),
+   done:()=>{
+    reading=null;controls();
+    if(loop&&!disposed)startMic();
+   },
+   error:code=>{
+    reading=null;loop=false;readVoice=false;
+    controls(audioHelp(code));
+   }
+  });
  }
  function startMic(){
   if(!Rec||busy||disposed)return;
-  if(recognition){recognition.stop();return;}
-  recognition=new Rec();recognition.lang='ar-SA';recognition.continuous=false;
-  recognition.onresult=e=>{input.value=e.results[0][0].transcript.slice(0,1000);if(loop)$('#askStaff').requestSubmit();};
-  recognition.onerror=e=>{loop=false;if(e.error!=='aborted')notify('لم يلتقط المتصفح الصوت. تحقق من الإذن أو اكتب سؤالك.');};
-  recognition.onend=()=>{recognition=null;if(!disposed)$('#audioState').textContent=loop?'الحوار الصوتي مفعّل':'توقف الاستماع';};
-  try{recognition.start();$('#audioState').textContent='أستمع الآن…';}catch{recognition=null;loop=false;}
+  if(recognition){endAudio();return;}
+  player.stop();reading=null;
+  try{
+   const rec=recognition=new Rec();rec.lang='ar-SA';rec.continuous=false;
+   let heard=false;
+   rec.onresult=e=>{
+    if(disposed||recognition!==rec)return;
+    input.value=e.results[0][0].transcript.slice(0,1000);heard=!!input.value.trim();
+   };
+   rec.onerror=e=>{
+    if(disposed||recognition!==rec)return;
+    recognition=null;loop=false;
+    controls(e.error==='not-allowed'?'اسمح للمتصفح باستخدام الميكروفون من إعدادات الموقع.':'لم يلتقط المتصفح الصوت. اضغط الميكروفون للمحاولة مجددًا.');
+   };
+   rec.onend=()=>{
+    if(disposed||recognition!==rec)return;
+    recognition=null;
+    if(loop&&heard){controls('جارٍ إعداد الرد…');$('#askStaff').requestSubmit();}
+    else{loop=false;controls(heard?'راجع النص ثم اضغط إرسال.':'توقف الاستماع');}
+   };
+   rec.start();controls('أستمع الآن…');
+  }catch{recognition=null;loop=false;controls('تعذّر فتح الميكروفون. تحقّق من إذن الموقع.');}
  }
- const hasTTS=!!window.speechSynthesis&&!!window.SpeechSynthesisUtterance;
- for(const [id,on] of [['mic',Rec],['voice',hasTTS],['loop',Rec&&hasTTS]])if(!on)$(`[data-act="${id}"]`).disabled=true;
- if(!Rec||!hasTTS)$('#audioState').textContent='بعض وظائف الصوت غير مدعومة في متصفحك.';
+ const hasTTS=player.available;
+ for(const [id,on] of [['mic',Rec],['voice',hasTTS],['loop',Rec&&hasTTS]])if(!on)$('[data-act='+id+']').disabled=true;
  async function answer(message,direct=false){
   if(!message||busy)return;
   const agent=current,list=recent(agent);
+  const resume=loop;endAudio();loop=resume;controls();
   busy=true;cards();notify('');input.value='';list.push({role:'user',text:message});showMessages();
   const submit=$('#askStaff button[type=submit]');submit.disabled=true;submit.textContent='جارٍ العمل…';
   let reply='',source='أداة مباشرة',attempt=quiz[agent];
@@ -145,8 +200,8 @@ async function workspace(el,initial,boss=false){
    }
    if(disposed)return;
    list.push({role:'assistant',text:reply,source});if(list.length>24)list.splice(0,list.length-24);
-   remember();showMessages();voice(reply);
-  }catch{notify('تعذّر الوصول إلى الأداة. تحقّق من جلستك والاتصال.');loop=false;}
+   remember();showMessages();if(readVoice)voice(reply,list.length-1);
+  }catch{notify('تعذّر الوصول إلى الأداة. تحقّق من جلستك والاتصال.');loop=false;controls();}
   finally{busy=false;submit.disabled=false;submit.textContent='إرسال';if(!disposed)cards();}
  }
  async function sync(){
@@ -178,11 +233,29 @@ async function workspace(el,initial,boss=false){
   const button=e.target.closest('button');if(!button)return;
   const {person,act}=button.dataset;
   if(person&&!busy){select(person);return;}
+  if(button.hasAttribute('data-play')){
+   const id=button.dataset.play;
+   if(reading===id){endAudio();return;}
+   const message=id==='intro'?button.previousElementSibling.textContent:recent(current)[Number(id)]?.text;
+   endAudio();voice(message,id);return;
+  }
   if(!act||queued.has(act))return;
   if(act==='mic')return startMic();
-  if(act==='voice'){readVoice=!readVoice;button.setAttribute('aria-pressed',String(readVoice));if(!readVoice)endAudio();else{const last=recent(current).at(-1);if(last?.role==='assistant')voice(last.text);}return;}
-  if(act==='loop'){if(loop){endAudio();}else{loop=true;readVoice=true;startMic();}button.setAttribute('aria-pressed',String(loop));$('[data-act=voice]').setAttribute('aria-pressed',String(readVoice));return;}
-  if(act==='forget'){if(busy)return;endAudio();for(const a of Object.keys(team)){history[a]=[];delete quiz[a];}clearSaved();showMessages();return;}
+  if(act==='voice'){
+   readVoice=!readVoice;
+   if(!readVoice){endAudio();return;}
+   const last=recent(current).at(-1);
+   if(last?.role==='assistant')voice(last.text,recent(current).length-1);
+   else if(!last)voice($('[data-play=intro]').previousElementSibling.textContent,'intro');
+   else controls('ستُقرأ الردود تلقائيًا.');
+   return;
+  }
+  if(act==='loop'){
+   if(loop){readVoice=false;endAudio();}
+   else if(!busy){endAudio();loop=true;readVoice=true;startMic();}
+   return;
+  }
+  if(act==='forget'){if(busy)return;readVoice=false;endAudio();for(const a of Object.keys(team)){history[a]=[];delete quiz[a];}clearSaved();showMessages();return;}
   if(act.startsWith('q'))return answer(questions[current][Number(act[1])],true);
   const typed=$('#instruction').value.trim();
   queued.add(act);
