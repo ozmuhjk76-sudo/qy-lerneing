@@ -34,7 +34,7 @@ async function workspace(el,initial,boss=false){
  const $=s=>el.querySelector(s);
  const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
  const api=async(agent,fields)=>{
-  const tk=await key(),r=await fetch('/api/team',{method:'POST',headers:{'content-type':'application/json',...(tk?{authorization:'Bearer '+tk}:{})},body:JSON.stringify({agent,...fields}),signal:AbortSignal.timeout(27000)});
+  const tk=await key(),r=await fetch(location.hostname==='qy-learning-academy.lemonypiano2.chatgpt.site'?'https://qy-lerneing.vercel.app/api/team':'/api/team',{method:'POST',headers:{'content-type':'application/json',...(tk?{authorization:'Bearer '+tk}:{})},body:JSON.stringify({agent,...fields}),signal:AbortSignal.timeout(27000)});
   const out=await r.json();
   if(!r.ok)throw Object.assign(Error(out.error||'تعذر الاتصال'),{status:r.status});
   return out;
@@ -56,7 +56,7 @@ async function workspace(el,initial,boss=false){
  <form id="askStaff"><label>رسالتك<textarea name="ask" maxlength="1000" required rows="2" placeholder="اكتب سؤالك هنا…"></textarea></label>
  <div class="line"><button class="btn primary" type="submit">إرسال</button>${chip('mic','الميكروفون')}${chip('voice','سماع الرد')}${chip('loop','حوار صوتي')}</div>
  <p class="sub" id="audioState"></p>
- <label class="check"><input id="generative" type="checkbox"> استخدام النموذج التوليدي عند توفره وإرسال السؤال والسياق المختصر إليه</label>
+ <label class="check"><input id="generative" type="checkbox"> أوافق على إرسال سؤالي وآخر أربع رسائل وسياق مختصر إلى مزوّد الذكاء الاصطناعي عند توفره</label>
  <label class="check"><input id="saveTalk" type="checkbox"> حفظ المحادثة في هذا التبويب حتى الخروج</label>
  <div class="line">${chip('forget','مسح المحادثات')}</div></form>
  <small>قد يعالج المتصفح الصوت عبر مزوّد خارجي. الإحالات والتقارير المحفوظة مستقلة عن سجل المحادثة.</small>
@@ -128,7 +128,7 @@ async function workspace(el,initial,boss=false){
     delete quiz[agent];
    }else if(!direct&&$('#generative').checked){
     try{reply=(await api(agent,{message,history:list.slice(-5,-1).map(m=>({role:m.role,text:m.text.slice(0,400)}))})).answer;source='إجابة النموذج التوليدي';}
-    catch(e){notify(e.message+' تم استخدام الأدوات المباشرة.');}
+    catch(e){if([402,424,503].includes(e.status))$('#generative').checked=false;notify((e.status?e.message:'تعذر الاتصال بالنموذج.')+' تم استخدام الأدوات المباشرة.');}
    }
    if(!reply){
     const {data}=await api(agent,{inspect:true});
