@@ -57,3 +57,9 @@ test('Worker uses the validated meeting RPC and quota before generating, keeping
  await handler(req,res);assert.deepEqual(calls.map(x=>x.split('/').at(-1)),['qy_meeting','qy_staff_inbox']);
  assert.match(inference,/مرحبا/);assert.match(inference,/pending/);assert.doesNotMatch(inference,/private-session/);assert.match(res.data.answer,/ثمانية/);
 });
+test('Worker extracts chat-completions responses for public reception',async()=>{
+ const handler=new Function('fetch','process','AbortSignal',source.replace('export default ','')+';return handler;')(async url=>({ok:true,json:async()=>url.endsWith('qy_staff_inbox')?true:[]}),undefined,{timeout:()=>undefined});
+ const req={headers:{},method:'POST',body:host,aiBinding:{run:async()=>({choices:[{message:{content:'حياك'}}]})}};
+ const res={setHeader(){},json(d){this.data=d}};
+ await handler(req,res);assert.equal(res.data.answer,'حياك');
+});

@@ -41,8 +41,9 @@ async function completion(key,agent,data,body){
   // Only bounded messages reach the binding. Session and transport headers never do.
   const messages=[{role:'system',content:system},...history,{role:'user',content:clean(body.message)}];
   const output=await key.binding.run('@cf/meta/llama-3.1-8b-instruct-fp8-fast',{messages,max_tokens:360,temperature:data.meeting?0.62:0.35});
-  if(typeof output?.response!=='string'||!output.response.trim())throw errors(502);
-  return output.response.trim().slice(0,3100);
+  const text=output?.choices?.[0]?.message?.content||output?.response;
+  if(typeof text!=='string'||!text.trim())throw errors(502);
+  return text.trim().slice(0,3100);
  }
  const url=key.cf?'https://api.cloudflare.com/client/v4/accounts/'+key.account+'/ai/run/@cf/meta/llama-3.1-8b-instruct-fp8-fast':'https://ai-gateway.vercel.sh/v1/chat/completions';
  const r=await fetch(url,{method:'POST',headers:{authorization:'Bearer '+key.token,'content-type':'application/json'},body:JSON.stringify({...(key.cf?{}:{model:'google/gemini-2.5-flash-lite'}),max_tokens:490,temperature:data.meeting?0.65:0.35,messages:[{role:'system',content:system},...history,{role:'user',content:clean(body.message)}]}),signal:AbortSignal.timeout(18500)});
@@ -67,6 +68,12 @@ export default async function handler(req,res){
  res.setHeader('Cache-Control','private,no-store');
  if(req.method==='OPTIONS')return res.status(204).end();
  const key=provider(req);
+ if(req.method==='GET'&&key?.worker&&req.query?.check==='transport'){
+  try{
+   const check=await fetch('https://qy-staff.qy-lerneing-academy.workers.dev/api/team',{redirect:'error',signal:AbortSignal.timeout(6500)});
+   return res.json({worker:check.status,service:(await check.json().catch(()=>({}))).model||'invalid'});
+  }catch(e){return res.json({worker:'unreachable',code:String(e.cause?.code||e.name).slice(0,45)});}
+ }
  if(req.method==='GET')return res.json({tools:true,model:key?'unverified':'unconfigured'});
  if(req.method!=='POST')return res.status(405).end();
  try{
@@ -80,7 +87,7 @@ export default async function handler(req,res){
     headers:{'content-type':'application/json',...(t&&(body.meeting||agent!=='host')?{authorization:t}:{})},
     body:JSON.stringify({agent,meeting:body.meeting,message:clean(body.message),history:Array.isArray(body.history)?body.history.slice(-4).map(x=>({role:x?.role==='assistant'?'assistant':'user',text:clean(x?.text).slice(0,450)})):[]})
    });
-   if(!response.ok)throw errors(response.status);
+   if(!response.ok){console.warn('QY staff worker HTTP',response.status);throw errors(response.status);}
    const result=await response.json();
    if(typeof result?.answer!=='string'||!result.answer.trim())throw errors(502);
    return res.json({answer:result.answer.slice(0,3100)});
@@ -108,6 +115,7 @@ export default async function handler(req,res){
   const answer=await completion(key,agent,data,body);
   res.json({answer});
  }catch(err){
+  if(key?.worker)console.warn('QY staff connection',Number(err.code)||String(err.cause?.code||err.name).slice(0,35));
   const status=[400,402,403,424,429,502,503].includes(err.code)?err.code:503;
   res.status(status).json({error:status===424?'تحتاج بوابة الذكاء الاصطناعي إلى تحقق مالك الحساب. الأدوات المباشرة متاحة.':status===403?'هذه الخدمة تتطلب تسجيل الدخول والصلاحية المناسبة.':status===429?'بلغت المحادثات حد الاستخدام. حاول لاحقًا.':status===402?'الرصيد المتاح للنموذج غير كافٍ.':'تعذّر الاتصال بالخدمة. استخدم الأدوات المباشرة.'});
  }
