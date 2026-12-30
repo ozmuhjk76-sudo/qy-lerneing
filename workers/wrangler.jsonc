@@ -1,0 +1,8 @@
+{
+ "name": "qy-staff",
+ "main": "meeting.mjs",
+ "compatibility_date": "2026-01-01",
+ "workers_dev": true,
+ "preview_urls": false,
+ "ai": { "binding": "AI" }
+}
