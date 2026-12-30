@@ -21,12 +21,26 @@ function review(r){
  ${p.restart&&!p.expired?action('restart','إعادة تنشيط الدراسة','',true):''}
  <details><summary>السندات السابقة</summary><div class="actions">${p.proofs.filter(v=>v.state!=='pending').map(v=>doc(v.receipt,v.state==='approved'?'سند معتمد':'سند مرفوض',v.bucket)).join('')||'لا توجد سندات سابقة'}</div></details></section>`;
 }
+export function receipts(rows){
+ const entries=rows.flatMap(r=>r.collections||[]).filter(x=>x.active);
+ const sum=kind=>entries.reduce((v,x)=>v+(x.kind===kind?Number(x.usd):0),0).toFixed(2);
+ const verification=entries.reduce((v,x)=>v+Number(x.verification),0).toFixed(2);
+ return `<section class="panel stack" data-totals><h2>التحصيل المعتمد بالدولار</h2><div class="metrics">
+ ${[['الدفع المباشر',sum('direct')],['دفعات التقسيط',sum('installment')],['اشتراكات التدريس',sum('teaching')],['مخصص التحقق من الضامن',verification]].map(([k,v])=>'<div class="kpi"><span>'+k+'</span><strong dir="ltr">$'+v+'</strong></div>').join('')}</div>
+ <small>القيم المعتمدة بحسب أسعار الاشتراك. رسوم التحقق منفصلة عن إيراد التعليم. كل عملية تظهر مرة واحدة.</small></section>`;
+}
+export function record(r){
+ const charges=r.collections||[];
+ return `<p>${r.plan?'تقسيط':r.course?'دفع مباشر':''}${r.inviter?' · عضوية الداعي <bdi>'+esc(r.inviter)+'</bdi>':''}</p>
+ ${charges.map(x=>`<div class="note"><strong>${({direct:'دفع مباشر',installment:'دفعة تقسيط',teaching:'رسوم تدريس'})[x.kind]} · <bdi>$${Number(x.usd).toFixed(2)}</bdi>${x.verification?' + ٢٠ للتحقق':''} · ${x.active?'معتمد':'مستبعد من الإجمالي'}</strong><br>
+ <small>${esc(providerName(x.provider))} · ${new Date(x.confirmed).toLocaleDateString('ar-YE',{timeZone:'Asia/Aden'})} · ${x.reference?'المرجع ينتهي بـ '+esc(x.reference):'اعتماد سابق دون مرجع مسجّل'}</small></div>`).join('')}`;
+}
 function row(r,i){
  const h=r.holds;
  return `<article class="panel stack" data-index="${i}" style="overflow-wrap:anywhere;min-width:0">
  <div class="row"><h2>${esc(String(r.name||'').split(' · ')[0])} · <bdi>${esc(r.code)}</bdi></h2><strong>${r.manager?'المدير':r.allowed?'الدراسة متاحة':'الدروس مغلقة'}</strong></div>
  <p>${esc(r.course||'لم يحدّد دورة')}${r.partner?' · شريك معتمد':''}</p>
- ${review(r)}
+ ${record(r)}${review(r)}
  <div class="actions">${!r.plan&&r.status==='pending'?'<a class="btn primary" href="/admin/#requests?member='+encodeURIComponent(r.code)+'">تأكيد دفع الطالب من القبول</a>':''}
  ${r.teacher==='pending'?'<a class="btn primary" href="/admin/#campus">تأكيد دفع المدرّس</a>':''}
  ${action('preview','احتساب العمولة')}</div>
@@ -40,7 +54,7 @@ export async function desk(el,query){
  const data=await call('list');if(!el.isConnected)return;
  el.innerHTML=`<section class="container page stack admissions"><div class="row"><a class="inline" href="/admin/">إدارة القبول</a>${action('refresh','تحديث')}</div>
  <header class="hq-banner"><h1>المدفوعات والصلاحيات</h1><p>${data.filter(pending).length} طلبات تقسيط وسندات بانتظار المراجعة · ${data.filter(r=>r.plan?.expired||r.plan?.restart).length} متوقفة بسبب السداد</p></header>
- <section class="panel stack">${field('البحث بالاسم أو رقم العضوية','member','search','autocomplete="off"')}<label class="check"><input type="checkbox" name="pending">طلبات التقسيط المعلّقة فقط</label>
+ ${receipts(data)}<section class="panel stack">${field('البحث بالاسم أو رقم العضوية','member','search','autocomplete="off"')}<label class="check"><input type="checkbox" name="pending">طلبات التقسيط المعلّقة فقط</label>
  <small>احتساب العمولة يعرض ٣٠ دولارًا لكل مستوى مكتمل من المبيعات المسدّدة. لا يضيف رصيدًا للمحفظة.</small></section><div role="status" aria-live="polite" data-result></div><div class="stack" data-items></div></section>`;
  const find=el.querySelector('[name=member]'),filter=el.querySelector('[name=pending]'),list=el.querySelector('[data-items]');
  find.value=new URLSearchParams(query).get('member')||'';

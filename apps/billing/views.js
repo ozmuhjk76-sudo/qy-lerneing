@@ -2,7 +2,7 @@ import {locations,providerName,countryLabel} from './routes.js';
 import {statusText} from '../../scripts/data.js';
 import {esc,field,opts,bind,msg,feedback} from '../../scripts/ui.js';
 import {token,rest} from '../../scripts/service.js';
-const countryField=(selected='')=>`<label class="field">دولة التحويل إلى اليمن<select name="country" required>${opts([['','اختر الدولة'],...locations],selected)}</select></label>`;
+const countryField=(selected='')=>`<label class="field">دولة إرسال الحوالة<select name="country" required>${opts([['','اختر الدولة'],...locations],selected)}</select></label>`;
 const birthday=()=>field('تاريخ الميلاد','dob','date',`required min="1900-01-01" max="${new Date(Date.now()+10800000).toISOString().slice(0,10)}" autocomplete="bday"`);
 const nameField=(value='')=>field('الاسم كما في وثيقة الهوية','full_name','text',`value="${esc(value)}" minlength="2" maxlength="150" required`);
 const phoneField=(value='')=>field('رقم الهاتف','phone','tel',`value="${esc(value)}" dir="ltr" minlength="5" maxlength="32" required`);
@@ -12,7 +12,7 @@ function paymentFields(meta){
  const country=String(meta.country||'').split('-')[0];
  const currencies=Array.from(new Set(['YER','USD','SAR','AED','EUR',...(Intl.supportedValuesOf?.('currency')||[])]));
  return `<fieldset class="bill-fields"><legend>بيانات الفاتورة</legend><div class="pair">${nameField(meta.name_ar||meta.name_en)}${birthday()}${phoneField(meta.phone)}${countryField(country)}</div>
- ${routeFields}<div class="bill-note" data-instructions aria-live="polite"></div>
+ ${routeFields}<div class="bill-note" style="white-space:pre-line;overflow-wrap:anywhere" data-instructions aria-live="polite"></div>
  <div class="pair">${field('المبلغ المحوّل دون الرسوم','reported','number','min="0.01" step="0.01" max="999999999999.99" inputmode="decimal" required')}<label class="field">عملة السند<select name="currency" required>${opts([['','اختر العملة'],...currencies])}</select></label></div>
  <label class="check"><input type="checkbox" name="confirmation" value="yes" required>أؤكد أن بيانات الحوالة صحيحة وأنني أرفقت السند الخاص بها.</label>
  ${field('سند التحويل · JPG أو PNG أو PDF حتى ٢٥ ميغابايت','receipt','file','accept=".jpg,.jpeg,.png,.pdf" required')}</fieldset>`;
@@ -41,7 +41,7 @@ function wireRoutes(form,manager=false){
    form.elements.enabled.checked=row.enabled;
    showDraft();
    box.textContent=row.enabled?'تظهر التعليمات للطلاب في هذه الدولة.':'التعليمات متوقفة لهذه الدولة.';
-  }else box.textContent=row.enabled?row.instructions:'';
+  }else box.textContent=row.enabled?row.instructions:'لم تنشر الإدارة بيانات الاستلام لهذه الطريقة بعد. تواصل معها قبل أي تحويل.';
  }
  async function loadRoutes(){
   const rev=++revision;
@@ -51,13 +51,13 @@ function wireRoutes(form,manager=false){
   try{
    const list=await rpc(manager?'admin':'student','routes',{country:country.value});
    if(rev!==revision)return;
-   rows=list;
+   rows=list.slice().sort((a,b)=>Number(b.provider==='kuraimi')-Number(a.provider==='kuraimi'));
    provider.innerHTML=opts(rows.map(r=>[r.provider,providerName(r.provider)+(manager?(r.enabled?' · متاحة':' · متوقفة'):'')]));
    select();
   }catch(e){if(rev===revision)box.textContent=e.message+' أعد اختيار الدولة للمحاولة مجدداً.';}
  }
  provider.onchange=select;
- country.onchange=()=>{if(!manager&&form.elements.currency)form.elements.currency.value='';loadRoutes();};
+ country.onchange=()=>{if(!manager&&form.elements.currency){form.elements.currency.value='';form.elements.reported?.setCustomValidity('');}loadRoutes();};
  loadRoutes();
  return data=>{
   const row=rows.find(r=>r.provider===data.provider);
@@ -69,8 +69,8 @@ function wireRoutes(form,manager=false){
  };
 }
 function managePayments(root){
- root.innerHTML=`<p>الوجهة هي اليمن. خصّص تعليمات الكريمي لليمن، وويسترن يونيون وموني جرام لكل دولة أخرى على حدة. تفعيل التعليمات لا يربط حساباً مصرفياً ولا يؤكد استلام الأموال.</p>
- <form class="stack"><div class="pair">${countryField('YE')}${routeFields}</div><div class="bill-note" data-instructions></div>
+ root.innerHTML=`<p>الوجهة هي اليمن. خصّص تعليمات الكريمي والمحافظ اليمنية لليمن، وويسترن يونيون وموني جرام لكل دولة أخرى على حدة. تفعيل التعليمات لا يربط حساباً مصرفياً ولا يؤكد استلام الأموال.</p>
+ <form class="stack"><div class="pair">${countryField('YE')}${routeFields}</div><div class="bill-note" style="white-space:pre-line;overflow-wrap:anywhere" data-instructions></div>
  <div class="stack" data-controls hidden><label class="field">تعليمات للطلاب واسم المستفيد الرسمي<textarea name="instructions" maxlength="800" rows="4" placeholder="أدخل فقط تفاصيل الاستلام المسموح بمشاركتها، دون كلمات مرور أو رموز."></textarea></label>
  <label class="check"><input type="checkbox" name="enabled" value="yes">تحققت من قبول الرسوم التعليمية من هذه الدولة وأريد عرض التعليمات للطلاب.</label>
  <section class="note"><strong>معاينة قبل الحفظ · للطالب والمدرّس</strong><p data-preview style="white-space:pre-wrap;overflow-wrap:anywhere" dir="auto"></p></section>
@@ -93,12 +93,13 @@ function managePayments(root){
 function invoiceSheet(i){
  const money=i.usd==null?'بانتظار توثيق المبلغ':Number(i.usd).toFixed(2)+' USD';
  const missing='بانتظار الاستكمال';
- const labels=[['الاسم',i.full_name],['تاريخ الميلاد',i.dob||(i.has_dob?'•••• / •• / ••':null)],['الدولة',countryLabel(i.country)],['رقم العضوية',i.member],['رقم عضوية الداعي',i.inviter||'لا يوجد'],['اسم عضوية الداعي',i.inviter?i.sponsor_name||'لم يُوثّق الارتباط بعد':'لا يوجد'],['رقم الهاتف',i.phone],['نوع الهوية',i.id_type==='passport'?'جواز سفر':i.id_type==='national_id'?'بطاقة شخصية':i.id_type],['رقم الهوية',i.id_number],['وسيلة التحويل',providerName(i.provider)],['تاريخ الطلب',new Date(i.ordered).toLocaleDateString('ar-YE',{timeZone:'Asia/Aden'})],['المبلغ حسب السند',i.reported?Number(i.reported).toFixed(2)+' '+i.currency:'غير مسجّل']];
+ const labels=[['الاسم',i.full_name],['تاريخ الميلاد',i.dob||(i.has_dob?'•••• / •• / ••':null)],['الدولة',countryLabel(i.country)],['رقم العضوية',i.member],['رقم عضوية الداعي',i.inviter||'لا يوجد'],['اسم عضوية الداعي',i.inviter?i.sponsor_name||'لم يُوثّق الارتباط بعد':'لا يوجد'],['رقم الهاتف',i.phone],['نوع الهوية',i.id_type==='passport'?'جواز سفر':i.id_type==='national_id'?'بطاقة شخصية':i.id_type],['رقم الهوية',i.id_number],['نظام السداد',i.plan_paid!=null?'تقسيط':'دفع مباشر'],['وسيلة التحويل',providerName(i.provider)],['تاريخ الطلب',new Date(i.ordered).toLocaleDateString('ar-YE',{timeZone:'Asia/Aden'})],['المبلغ حسب السند',i.reported?Number(i.reported).toFixed(2)+' '+i.currency:'غير مسجّل']];
  return `<article class="bill-sheet"><div class="row"><strong dir="ltr">QY LERNEING</strong><bdi>QY-INV-${esc(String(i.serial).padStart(6,'0'))}</bdi></div>
  <h2>فاتورة اشتراك تعليمي</h2><p>تاريخ الإصدار ${esc(new Date(i.issued).toLocaleDateString('ar-YE',{timeZone:'Asia/Aden'}))} · الطلب ${esc(statusText(i.status))}</p>
  <div class="bill-grid">${labels.map(([key,value])=>`<div><small>${key}</small><bdi>${esc(value||missing)}</bdi></div>`).join('')}</div>
  <div class="bill-total row"><strong>${esc(i.course)}</strong><strong><bdi>${esc(money)}</bdi></strong></div>
  ${i.plan_paid!=null?'<p>التقسيط · المدفوع من الدورة '+Number(i.plan_paid).toFixed(2)+' دولار · رسوم التحقق المنفصلة '+(i.plan_paid>0?'٢٠ دولارًا':'قيد المراجعة')+'</p>':''}
+ ${i.plan_paid==null&&i.status==='approved'&&i.reported&&i.usd?'<p>الدفع المباشر معتمد من الإدارة.</p>':''}
  <small>فاتورة للرسوم التعليمية. يتولى فريق الإدارة مطابقة السند مع الاستلام. هذه الوثيقة لا تُثبت وصول الحوالة إلى المستفيد.</small></article>`;
 }
 function printSheet(root){
@@ -131,6 +132,7 @@ async function sendInvoice(d,access,price,fee_object,plan){
  const fields=Object.fromEntries(['full_name','dob','phone','country','provider','reported','currency','confirmation','specialty','course'].map(k=>[k,String(d.get(k)||'').trim()]));
  try{await rest('rpc/qy_submit_invoice',access,'POST',{d:{...fields,usd:price,fee_object,plan}});}
  catch(e){
+  if(e.code==='QY008')throw Error('يجب مطابقة مبلغ السند مع الدفعة المطلوبة بالدولار.');
   if(e.code==='QY006')throw Error('راجع مبلغ الدفعة الأولى ووثائق الضمان.');
   if(e.code==='QY001')throw Error('تحقّق من الاسم وتاريخ الميلاد والهاتف والدولة.');
   if(e.code==='QY002')throw Error('راجع المبلغ ووسيلة الدفع وحدّث الصفحة للتحقق من السعر.');

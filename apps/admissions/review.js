@@ -50,6 +50,8 @@ function requestCard(r){
  <p>${esc(r.course||'وثائق هوية قبل اختيار الدورة')} · ${id.id_type==='passport'?'جواز سفر':'بطاقة شخصية'}</p>
  ${withCourse?`<p>${r.quoted_usd==null?'راجع الفاتورة':esc(r.quoted_usd)+' دولاراً'} · ${esc(providerName(r.payment_provider))}</p>`:''}
  ${id.reason?details(id):id.revised_at&&r.status==='pending'?`<div class="review-note updated"><strong>أعاد الطالب الإرسال</strong><p>${esc(new Date(id.revised_at).toLocaleString('ar-YE'))}</p><p>${esc(id.review_note)}</p></div>`:''}
+ ${withCourse?`<p>${r.split_plan||r.installments?'تقسيط':'سداد مباشر'} · ${r.reported?esc(r.reported)+' '+esc(r.currency):'راجع السند'}</p>`:''}
+ ${withCourse&&!r.split_plan&&!r.installments&&r.status!=='approved'&&!r.has_charge?field('مرجع الحوالة بعد مطابقة الاستلام','payment_ref','text','minlength="4" maxlength="90" autocomplete="off"'):''}
  ${portraitButton(r)}
  ${adminDocuments(r.documents,r.user_id)}
  <div class="actions">${withCourse?'<button type="button" class="btn outline" data-bill>الفاتورة</button>':''}
@@ -76,10 +78,15 @@ async function decide(b,row,decision){
  if(decision==='rejected'&&(!reason||(reason==='other'&&!note))){
   slot.querySelector('[role=alert]').textContent=reason?'أدخل السبب في الملاحظة.':'اختر سبب الرفض أولاً.';return false;
  }
+ const input=b.closest('[data-id]').querySelector('[name=payment_ref]');
+ const payment_ref=input?.value.trim();
+ if(input&&decision==='approved'&&(!payment_ref||payment_ref.length<4)){
+  input.setCustomValidity('أدخل مرجع الحوالة من سجل الاستلام قبل تأكيد الدفع.');input.reportValidity();input.oninput=()=>input.setCustomValidity('');return false;
+ }
  const description=decision==='rejected'?'سيظهر للطالب سبب الرفض مع طلب التصحيح.':decision==='approved'?(row.course?'تأكد من صحة الوثائق واستلام الرسوم قبل الاعتماد.':'سيتم قبول الوثائق فقط.'):'سيعود الطلب إلى المراجعة.';
  if(!confirm(description+(row.course?' قد تتغير صلاحية الدورة والعمولات المرتبطة بها.':'')+' هل تريد المتابعة؟'))return false;
- try{await reviewApi(await token('admin'),{student:row.user_id,op:'decision',decision,previous:row.status,has_course:!!row.course,review_id:row.identity.review_id,reason,note});}
- catch(e){if(decision!=='rejected')throw e;slot.querySelector('[role=alert]').textContent=e.message;return false;}
+ try{await reviewApi(await token('admin'),{student:row.user_id,op:'decision',decision,payment_ref,previous:row.status,has_course:!!row.course,review_id:row.identity.review_id,reason,note});}
+ catch(e){if(e.code==='QY009')throw Error('راجع مرجع الحوالة وأعد المحاولة.');if(e.code==='23505')throw Error('سبق اعتماد مرجع الحوالة. راجع السند قبل المحاولة.');if(e.code==='QY007')throw Error('تحقق من مبلغ السداد وحالة الحساب وطلب التقسيط.');if(decision!=='rejected')throw e;slot.querySelector('[role=alert]').textContent=e.message;return false;}
  return true;
 }
 function teams(root,people){

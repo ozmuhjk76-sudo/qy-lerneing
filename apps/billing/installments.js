@@ -24,14 +24,26 @@ function guarantee(){
  ${Object.entries(files).map(([k,v])=>uploadField(k,v)).join('')}
  <label class="check"><input name="agreed" type="checkbox" required value="yes">ألتزم بالسداد خلال ٤٥ يومًا وأؤكد موافقة الضامن على مشاركة وثائقه مع الإدارة للتحقق.</label>`;
 }
-export const choice=`<div data-choice><label class="check"><input type="checkbox" name="split" value="yes">طلب التقسيط · أدفع الآن ٣٠ دولارًا بدل السداد الكامل</label>
+export const choice=`<div data-choice><fieldset class="bill-fields"><legend>كيف ستسدّد الرسوم؟</legend>
+<label class="check"><input name="payment_mode" type="radio" value="direct" checked required>دفع مباشر · كامل رسوم الدورة</label>
+<label class="check" data-split><input name="payment_mode" type="radio" value="installment">تقسيط · ٤٥ يومًا</label>
+<p class="note" data-due aria-live="polite"></p></fieldset>
 <fieldset class="bill-fields" data-guarantee hidden disabled><legend>مستندات التقسيط</legend>${guarantee()}<strong>أرفق في الفاتورة سند ٣٠ دولارًا أو ما يعادله بعملة التحويل.</strong></fieldset></div>`;
 export function togglePlan(form,value){
- const box=form.querySelector('[data-choice]'),docs=form.querySelector('[data-guarantee]'),check=form.elements.split;
- box.hidden=value!==100;
- if(box.hidden)check.checked=false;
- check.onchange=()=>{docs.disabled=docs.hidden=!check.checked;};
- check.onchange();
+ const docs=form.querySelector('[data-guarantee]'),split=form.querySelector('[data-split]'),modes=form.elements.payment_mode;
+ split.hidden=value!==100;
+ if(split.hidden)modes.value='direct';
+ const show=()=>{
+  const part=modes.value==='installment',amount=part?30:value;
+  docs.disabled=docs.hidden=!part;
+  form.querySelector('[data-due]').textContent=part?'المطلوب الآن ٣٠ دولارًا. منها ١٠ للدورة و٢٠ للتحقق. يتبقى ٩٠ دولارًا من الدورة.':'المطلوب الآن '+value+' دولارًا. لا توجد رسوم تقسيط.';
+  const {reported,currency}=form.elements;
+  const validate=()=>reported.setCustomValidity(currency.value==='USD'&&reported.value&&Number(reported.value)!==amount?'المبلغ المطلوب '+amount+' دولارًا.':'');
+  reported.oninput=currency.onchange=validate;
+  validate();
+ };
+ for(const mode of modes)mode.onchange=show;
+ show();
 }
 async function uploadProof(file,uid,key){
  if(!file?.size||file.size>8388608)throw Error('اختر ملفًا صالحًا حتى ٨ ميغابايت.');
@@ -40,7 +52,7 @@ async function uploadProof(file,uid,key){
  return path;
 }
 export async function collectPlan(d,uid){
- if(!d.get('split'))return;
+ if(!d.get('split')&&d.get('payment_mode')!=='installment')return;
  if(d.get('currency')==='USD'&&Number(d.get('reported'))!==30)throw Error('أدخل ٣٠ دولارًا لدفعة البداية.');
  const plan={place:d.get('place').trim(),agreed:d.get('agreed')};
  if(plan.place.length<5)throw Error('اكتب مكان النشاط بوضوح.');
@@ -68,10 +80,23 @@ export function studentFees(info,row){
  ${p?.proofs[0]?.state==='rejected'?'<p class="note">'+esc(p.proofs[0].note)+'</p>':''}
  ${waiting||p?.paid===100||row.status==='rejected'?'':reapply?`<details><summary>إرفاق طلب تقسيط لسند دفعة البداية</summary>
  <form class="stack" id="apply-again"><input type="hidden" name="split" value="yes">${guarantee()}${uploadField('payment','سند دفعة البداية ٣٠ دولارًا')}<button type="submit" class="btn primary">إرسال للمراجعة</button>${feedback}</form></details>`:
- row.status==='approved'?`<form class="stack" id="pay-part">${field('قيمة القسط بالدولار حتى '+max,'amount','number','min="0.01" step="0.01" required max="'+max+'" value="'+max+'"')}${uploadField('payment','سند القسط · حتى ٨ ميغابايت')}<button class="btn primary" type="submit">إرسال سند القسط</button>${feedback}</form>`:''}</section>`;
+ row.status==='approved'?`<form class="stack" id="pay-part"><section data-repeat-payment></section>${field('قيمة القسط بالدولار حتى '+max,'amount','number','min="0.01" step="0.01" required max="'+max+'" value="'+max+'"')}${uploadField('payment','سند القسط · حتى ٨ ميغابايت')}<button class="btn primary" type="submit">إرسال سند القسط</button>${feedback}</form>`:''}</section>`;
 }
 export function bindFees(el,uid,reload){
  const retry=el.querySelector('#apply-again'),part=el.querySelector('#pay-part');
  if(retry)bind(retry,async d=>{await payments('apply',await collectPlan(d,uid));await reload();});
+ if(part){
+  const box=part.querySelector('[data-repeat-payment]');
+  box.textContent='جارٍ تحميل تعليمات السداد…';
+  (async()=>{
+   const t=await token('student');
+   const bill=await rest('rpc/qy_billing',t,'POST',{op:'invoice',d:{}});
+   const rows=await rest('rpc/qy_billing',t,'POST',{op:'routes',d:{country:bill.country}});
+   const route=rows.find(x=>x.provider===bill.provider&&x.enabled);
+   const {providerName}=await import('./routes.js');
+   box.style.whiteSpace='pre-line';
+   box.textContent=route?providerName(route.provider)+'\n'+route.instructions:'تواصل مع الإدارة لتأكيد وجهة السداد.';
+  })().catch(()=>{box.textContent='تعذر تحميل تعليمات السداد.';});
+ }
  if(part)bind(part,async d=>{await payments('pay',{amount:d.get('amount'),payment:await uploadProof(d.get('payment'),uid,'payment')});await reload();});
 }

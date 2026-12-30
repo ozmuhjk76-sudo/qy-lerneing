@@ -25,7 +25,7 @@ function entry(f,r){
  <form class="stack" data-op="assign" data-person="${f.person}">${select('course','إسناد مقرر',choices)}${submit('إضافة للمقرر')}</form>`:''}
  ${f.status==='rejected'?'':`<form class="stack" data-op="approve" data-person="${f.person}" data-updated="${esc(f.updated)}">
  ${select('status','القرار',active?[['suspended','إيقاف صلاحية التدريس']]:f.status==='suspended'?[['approved','إعادة التفعيل']]:[['approved','اعتماد وإضافة إلى الطاقم'],['rejected','رفض مع توضيح']])}
- <div data-approval>${select('course','المقرر',choices,candidate?.course)}<label class="check"><input type="checkbox" name="paid" value="yes">راجعت الهوية وتحققت من استلام رسوم التدريس ٥٠ دولاراً.</label></div>
+ <div data-approval>${f.status==='pending'?field('مرجع الحوالة بعد مطابقة الاستلام','payment_ref','text','minlength="4" maxlength="90" autocomplete="off"'):''}${select('course','المقرر',choices,candidate?.course)}<label class="check"><input type="checkbox" name="paid" value="yes">راجعت الهوية وتحققت من استلام رسوم التدريس ٥٠ دولاراً.</label></div>
  ${field('ملاحظة تظهر للمتقدّم','note','text','maxlength="500"')}${submit('تأكيد القرار')}</form>`}</details>`;
 }
 async function management(el){
@@ -43,12 +43,13 @@ async function management(el){
  for(const f of el.querySelectorAll('form')){
   const op=f.dataset.op;
   if(op==='approve'){
-   const update=()=>{const approval=f.elements.status.value==='approved';f.querySelector('[data-approval]').hidden=!approval;f.elements.paid.required=approval;f.querySelector('button[type=submit]').textContent=approval?'تأكيد دفع المدرّس واعتماده':'تأكيد القرار';f.elements.note.required=!approval;};
+   const update=()=>{const approval=f.elements.status.value==='approved';f.querySelector('[data-approval]').hidden=!approval;f.elements.paid.required=approval;if(f.elements.payment_ref)f.elements.payment_ref.required=approval;f.querySelector('button[type=submit]').textContent=approval?'تأكيد دفع المدرّس واعتماده':'تأكيد القرار';f.elements.note.required=!approval;};
    f.elements.status.onchange=update;update();
   }
   bind(f,async d=>{
    if(!confirm('تأكيد حفظ هذا الإجراء؟'))return;
-   await api(op,{...Object.fromEntries(d),person:f.dataset.person,updated:f.dataset.updated},'admin');
+   try{await api(op,{...Object.fromEntries(d),person:f.dataset.person,updated:f.dataset.updated},'admin');}
+   catch(e){if(e.code==='QY009')throw Error('راجع مرجع الحوالة وأعد المحاولة.');if(e.code==='23505')throw Error('سبق اعتماد مرجع الحوالة.');throw e;}
    await management(el);
   });
  }

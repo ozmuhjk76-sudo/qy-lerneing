@@ -2,8 +2,8 @@ import {countries} from '../../scripts/data.js';
 import {opts} from '../../scripts/ui.js';
 
 export const locations=[['YE','اليمن'],...countries.slice(2,-1).map(x=>x.slice(0,2))];
-const providers={kuraimi:'بنك الكريمي',wu:'ويسترن يونيون',mg:'موني جرام'};
-const international={kuraimi:'Al Kuraimi Bank',wu:'Western Union',mg:'MoneyGram'};
+const providers={ye_wallet:'محفظة يمنية',kuraimi:'بنك الكريمي',wu:'ويسترن يونيون',mg:'موني جرام'};
+const international={ye_wallet:'Yemeni wallet',kuraimi:'Al Kuraimi Bank',wu:'Western Union',mg:'MoneyGram'};
 const englishNames=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames('en',{type:'region'}):null;
 export function providerName(p,english=false){
  return Object.hasOwn(providers,p)?(english?international:providers)[p]:p;

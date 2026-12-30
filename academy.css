@@ -156,3 +156,14 @@
  .credential-set{padding:11px}
  .stack .pair{grid-template-columns:minmax(0,1fr)}
 }
+/* Course payment choice and private transfer instructions */
+#enroll-form [data-choice],#enroll-form .bill-fields{min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
+#enroll-form .bill-fields{grid-template-columns:minmax(0,1fr)}
+#enroll-form .bill-fields[hidden],#enroll-form [data-split][hidden]{display:none}
+#enroll-form .bill-fields .check input[type=radio]{inline-size:19px;block-size:19px;min-width:19px;margin:0;accent-color:var(--teal)}
+#enroll-form [data-choice] .check{padding:13px 10px;margin:0;border:1px solid var(--line);border-radius:12px;cursor:pointer;align-items:center}
+#enroll-form [data-choice] .check:has(input:checked){background:#eef7f4;border-color:var(--teal)}
+#enroll-form [data-due]{margin:0;overflow-wrap:anywhere}
+#enroll-form [data-choice] legend{max-width:95%;white-space:normal}
+#enroll-form .bill-fields > *,#faculty-form .bill-fields > *{min-width:0}
+#pay-part [data-repeat-payment]{line-height:1.9;padding:14px;background:#eef7f4;border-radius:10px;overflow-wrap:anywhere}

@@ -45,6 +45,7 @@ async function facultyPage(el){
  if(!f)return;
  wireRoutes(f);if(a){f.elements.dob.value=a.dob;f.elements.reported.value=a.reported||'';f.elements.currency.value=a.currency||'';}f.elements.body.minLength=5;f.elements.body.value=a?.bio||'';
  bind(f,async(d,out)=>{
+  if(d.get('currency')==='USD'&&Number(d.get('reported'))!==50)throw Error('رسوم التدريس ٥٠ دولارًا. راجع المبلغ.');
   msg(out,'جارٍ إرسال السند…');const file=await uploadCampus(d.get('receipt'),'fee','student');
   const data=Object.fromEntries(d);delete data.receipt;
   await api('apply',{...data,file});await refresh();
