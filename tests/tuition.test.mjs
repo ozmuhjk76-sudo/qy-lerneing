@@ -28,3 +28,11 @@ test('admin summaries exclude reversed receipts, distinguish tuition and expense
  for(const amount of [10,20,50,100])assert.ok(report.includes('$'+amount+'.00'));
  assert.doesNotMatch(report,/200.00/);assert.doesNotMatch(record(r),/<test>/);
 });
+test('manual reference action only appears for eligible historic receipts',async()=>{
+ const {manualReference}=await import('../apps/billing/desk.js');
+ const charge={historical:true,active:true,kind:'direct',provider:'kuraimi',usd:100};
+ const render=(overrides={},currency='USD')=>manualReference({currency,reported:100,code:'qy0002',collections:[{...charge,...overrides}]});
+ assert.match(render(),/data-reconcile/);
+ for(const override of [{reference:'0001'},{active:false},{kind:'installment'},{provider:'ye_wallet'},{historical:false},{usd:30}])assert.equal(render(override),'');
+ assert.equal(render({},'YER'),'');
+});

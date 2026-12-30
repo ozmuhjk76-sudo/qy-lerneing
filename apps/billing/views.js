@@ -12,7 +12,7 @@ function paymentFields(meta){
  const country=String(meta.country||'').split('-')[0];
  const currencies=Array.from(new Set(['YER','USD','SAR','AED','EUR',...(Intl.supportedValuesOf?.('currency')||[])]));
  return `<fieldset class="bill-fields"><legend>بيانات الفاتورة</legend><div class="pair">${nameField(meta.name_ar||meta.name_en)}${birthday()}${phoneField(meta.phone)}${countryField(country)}</div>
- ${routeFields}<div class="bill-note" style="white-space:pre-line;overflow-wrap:anywhere" data-instructions aria-live="polite"></div>
+ ${routeFields}<p class="note">حوّل المبلغ يدويًا ثم ارفع السند. تراجع الإدارة الحوالة وتوافق على الدفع. رفع السند وحده لا يفعّل الاشتراك.</p><div class="bill-note" style="white-space:pre-line;overflow-wrap:anywhere" data-instructions aria-live="polite"></div>
  <div class="pair">${field('المبلغ المحوّل دون الرسوم','reported','number','min="0.01" step="0.01" max="999999999999.99" inputmode="decimal" required')}<label class="field">عملة السند<select name="currency" required>${opts([['','اختر العملة'],...currencies])}</select></label></div>
  <label class="check"><input type="checkbox" name="confirmation" value="yes" required>أؤكد أن بيانات الحوالة صحيحة وأنني أرفقت السند الخاص بها.</label>
  ${field('سند التحويل · JPG أو PNG أو PDF حتى ٢٥ ميغابايت','receipt','file','accept=".jpg,.jpeg,.png,.pdf" required')}</fieldset>`;

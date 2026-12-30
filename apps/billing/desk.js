@@ -1,3 +1,4 @@
+import {rest,token} from '../../scripts/service.js';
 import {mountCollections} from './collections.js';
 import {esc,field} from '../../scripts/ui.js';
 import {doc,connectDocs} from '../campus/models.js';
@@ -36,12 +37,34 @@ export function record(r){
  ${charges.map(x=>`<div class="note"><strong>${({direct:'دفع مباشر',installment:'دفعة تقسيط',teaching:'رسوم تدريس'})[x.kind]} · <bdi>$${Number(x.usd).toFixed(2)}</bdi>${x.verification?' + ٢٠ للتحقق':''} · ${x.active?'معتمد':'مستبعد من الإجمالي'}</strong><br>
  <small>${esc(providerName(x.provider))} · ${new Date(x.confirmed).toLocaleDateString('ar-YE',{timeZone:'Asia/Aden'})} · ${x.reference?'المرجع ينتهي بـ '+esc(x.reference):'اعتماد سابق دون مرجع مسجّل'}</small></div>`).join('')}`;
 }
+export function manualReference(r){
+ const x=r.collections?.find(x=>x.active&&x.kind==='direct'&&x.historical&&!x.reference&&x.provider==='kuraimi');
+ if(!x||r.currency!=='USD'||Number(x.usd)!==Number(r.reported))return '';
+ return `<details data-reconcile><summary>تسجيل مرجع حوالة قديمة · الكريمي</summary>
+ <div class="stack">
+ <a class="inline" href="/admin/#requests?member=${encodeURIComponent(r.code)}" target="_blank" rel="noopener">فتح الطلب ومراجعة السند</a>
+ <small>راجع السند والحوالة الواردة في حساب المستفيد. يُحفظ المرجع مرة واحدة فقط دون تسجيل مبلغ جديد.</small>
+ ${field('مرجع الحوالة من سجل الاستلام','historic_ref','text','autocomplete="off" maxlength="90" minlength="4"')}
+ ${field('المبلغ المستلم بالدولار','historic_amount','number','min="0.01" step="0.01" inputmode="decimal"')}
+ <label class="check"><input type="checkbox" name="matched">طابقت السند مع الحوالة الواردة للعضوية <bdi>${esc(r.code)}</bdi></label>
+ <div class="actions">${action('reconcile','حفظ مرجع الحوالة','',true)}</div></div></details>`;
+}
+async function reconcile(d){
+ try{
+  return await rest('rpc/qy_reconcile_historical',await token('admin'),'POST',{d});
+ }catch(e){
+  if(e.code==='23505')throw Error('هذا المرجع مسجّل لحوالة أخرى. راجع سجل الاستلام.');
+  if(e.code==='QY003')throw Error('المبلغ غير مطابق أو تم تحديث القيد. حدّث الصفحة قبل المراجعة.');
+  if(e.code==='QY009')throw Error('راجع صيغة مرجع الحوالة واكتب الأرقام والحروف كما وردت.');
+  throw e;
+ }
+}
 function row(r,i){
  const h=r.holds;
  return `<article class="panel stack" data-index="${i}" style="overflow-wrap:anywhere;min-width:0">
  <div class="row"><h2>${esc(String(r.name||'').split(' · ')[0])} · <bdi>${esc(r.code)}</bdi></h2><strong>${r.manager?'المدير':r.allowed?'الدراسة متاحة':'الدروس مغلقة'}</strong></div>
  <p>${esc(r.course||'لم يحدّد دورة')}${r.partner?' · شريك معتمد':''}</p>
- ${record(r)}${review(r)}
+ ${record(r)}${manualReference(r)}${review(r)}
  <div class="actions">${!r.plan&&r.status==='pending'?'<a class="btn primary" href="/admin/#requests?member='+encodeURIComponent(r.code)+'">تأكيد دفع الطالب من القبول</a>':''}
  ${r.teacher==='pending'?'<a class="btn primary" href="/admin/#campus">تأكيد دفع المدرّس</a>':''}
  ${action('preview','معاينة احتساب العمولة')}</div>
@@ -72,6 +95,14 @@ export async function desk(el,query){
   const b=e.target.closest('[data-operation]');if(!b||b.disabled)return;
   const box=b.closest('[data-index]'),r=data[box.dataset.index],out=box.querySelector('[role=status]'),op=b.dataset.operation;
   const d={person:r.person,id:pending(r)?.id,review:r.review,last:r.plan?.last,scope:b.dataset.scope};
+  if(op==='reconcile'){
+   const ref=box.querySelector('[name=historic_ref]').value.trim();
+   const amount=box.querySelector('[name=historic_amount]').value;
+   if(!box.querySelector('[name=matched]').checked||ref.replace(/\s/g,'').length<4||!amount||Number(amount)!==Number(r.reported)){
+    out.textContent='طابق المبلغ بالدولار وأدخل مرجع الحوالة وأكّد الاستلام.';return;
+   }
+   Object.assign(d,{amount,currency:'USD',ref,confirmed:'yes'});
+  }
   if(op==='approve'){
    const ref=box.querySelector('[name=transfer]').value.trim();
    if(!box.querySelector('[name=checked]').checked||ref.length<4){out.textContent='راجع السند، اكتب مرجع الحوالة وأكّد المطابقة.';return;}
@@ -83,10 +114,11 @@ export async function desk(el,query){
    if(reason.length<3||reason.length>250){out.textContent='راجع طول السبب.';return;}
    d.reason=reason;
   }
-  if(op!=='preview'&&!confirm(b.textContent+' · '+r.code+' '+(scopes[d.scope]||'')+'؟'))return;
+  const summary=op==='reconcile'?' · '+d.amount+' USD · '+d.ref+' · لا يمكن تغيير المرجع بعد حفظه':(scopes[d.scope]||'');
+  if(op!=='preview'&&!confirm(b.textContent+' · '+r.code+' '+summary+'؟'))return;
   b.disabled=true;out.textContent='جارٍ التحقق…';
   try{
-   const v=await call(op,d);
+   const v=op==='reconcile'?await reconcile(d):await call(op,d);
    if(op==='preview'){
     out.textContent=v.eligible===false?'غير مؤهل حاليًا. راجع اعتماد الشراكة وسداد الدورة.':'المستويات المكتملة '+v.depth+' · الإجمالي التقديري '+v.preview_usd+' دولار. لا يوجد قيد مالي جديد.';
     out.scrollIntoView({block:'nearest'});return;
