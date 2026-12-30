@@ -26,7 +26,7 @@ function correction(j){
 }
 async function reviewApi(access,d){
  try{return await rest('rpc/qy_review',access,'POST',{d});}
- catch(e){throw Error(({QY003:'تغيّرت حالة الطلب. حدّث الصفحة لمراجعة آخر نسخة.',QY004:'اختر سبباً مناسباً للطلب وأكمل التفاصيل.',QY005:'أعد رفع الملفات المطلوبة قبل الإرسال.'})[e.code]||e.message);}
+ catch(e){if(['23505','QY009','QY007'].includes(e.code))throw e;throw Error(({QY003:'تغيّرت حالة الطلب. حدّث الصفحة لمراجعة آخر نسخة.',QY004:'اختر سبباً مناسباً للطلب وأكمل التفاصيل.',QY005:'أعد رفع الملفات المطلوبة قبل الإرسال.'})[e.code]||e.message);}
 }
 function wireCorrection(root,j,uid,refresh){
  const form=root.querySelector('#correct');if(!form)return;

@@ -31,6 +31,19 @@ insert into qy_billing.invoice values('${sid}',100,'A',30,'USD','kuraimi');
 insert into storage.objects values('r','qy-campus');
 set test.user_id='${sid}';`);
 await db.exec(src.slice(0,src.indexOf('CREATE OR REPLACE FUNCTION'))+src.slice(src.indexOf('create function qy_fees.snapshot'),src.indexOf('-- Abort')));
+const ledgerSql=fs.readFileSync('supabase/migrations/20261230152254_qy_receipt_matching_and_collections.sql','utf8');
+await db.exec(`
+alter table qy_billing.invoice add column serial bigserial,add column legacy boolean default false;
+alter table public.qy_course_requests add column created_at timestamptz default now();
+create table qy_billing.review_history(student uuid,event text,actor uuid,at timestamptz);
+alter table qy_campus.faculty add column fee_usd numeric default 50,add column provider text default 'ye_wallet';
+create function qy_campus.dispatch(op text,d jsonb) returns jsonb language plpgsql as $$begin
+ update qy_campus.faculty set status='approved' where person=(d->>'person')::uuid;return '{}'::jsonb;end$$;
+create or replace function qy_billing.review(d jsonb) returns void language sql as $$
+update public.qy_identity_requests set status='approved' where user_id=(d->>'student')::uuid;
+update public.qy_course_requests set status='approved' where user_id=(d->>'student')::uuid;$$;
+`);
+await db.exec(ledgerSql.slice(0,ledgerSql.indexOf('CREATE OR REPLACE FUNCTION qy_billing.roster')));
 const rpc=async(op,d={})=>(await db.query('select public.qy_payments($1,$2) as j',[op,JSON.stringify(d)])).rows[0].j;
 const login=x=>db.exec("set test.user_id='"+x+"'");
 const proof=async key=>{let name=sid+'/'+key+'/'+crypto.randomUUID()+'.jpg';await db.query("insert into storage.objects values($1,'qy-installments')",[name]);return name};
@@ -66,5 +79,28 @@ for(let i=2;i<=7;i++){
 }
 await login(sid);await assert.rejects(rpc('pay',{payment:await proof('payment'),amount:1}));assert((await rpc('mine')).allowed);
 console.log('PASS holds, 14/45 days, rejection, 6x15, two-step restart, overpayment');
+const other='33333333-3333-4333-8333-333333333333';
+await login(adm);
+await db.exec(`
+select set_config('qy.billing_form','',false);
+insert into public.qy_members values('${other}',3);
+insert into public.qy_identity_requests(user_id,status) values('${other}','pending');
+insert into qy_billing.invoice(student,usd,course,reported,currency,provider) values('${other}',100,'B',100,'USD','ye_wallet');
+insert into public.qy_course_requests(user_id,course,quoted_usd) values('${other}','B',100);
+insert into qy_campus.faculty(person,status) values('${other}','pending');`);
+const count=async()=>Number((await db.query('select count(*) n from qy_fees.collections')).rows[0].n);
+assert.equal(await count(),7);
+const review=async payment_ref=>db.query('select public.qy_review($1)',[JSON.stringify({student:other,payment_ref})]);
+await assert.rejects(review('test-١'));await assert.rejects(review(''));await review('course-3');await review('course-3');
+assert.equal(await count(),8);
+const teach=async payment_ref=>db.query("select public.qy_campus('approve',$1)",[JSON.stringify({person:other,payment_ref})]);
+await assert.rejects(teach('COURSE-3'));await teach('teaching-3');assert.equal(await count(),9);
+await db.exec("update qy_campus.faculty set status='suspended'");await teach('');assert.equal(await count(),9);
+await db.exec("update public.qy_course_requests set status='pending' where course='B'");
+const receipts=async()=>(await db.query("select qy_fees.receipts($1) j",[other])).rows[0].j;
+assert.equal((await receipts()).filter(x=>x.active).length,1);
+await review('course-3');assert.equal((await receipts()).filter(x=>x.active).length,2);
+assert.equal(await count(),9);
+console.log('PASS direct, teaching, duplicate normalized refs, reinstatement, ledger totals');
 await db.close();
 })().catch(e=>{console.error(e.message,e.where,e.position);process.exitCode=1});
