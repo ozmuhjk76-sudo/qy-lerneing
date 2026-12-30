@@ -38,3 +38,9 @@ test('Briefing uses actual counters, discloses insufficient data and does not cl
  assert.match(briefing('coach',ctx,'ملخص'),/36/);
  assert.match(briefing('dev',ctx,'من فاز؟'),/لا أستطيع/);
 });
+test('Casual questions are distinct from reports and use live values for work',()=>{
+ const ctx={health:{performance:[{hits:3,errors:0,avgMs:452}],unprotected:0,publicBuckets:0,fileAlerts:0,lessons:36},courses:6,awards:0,approved:3,pending:2,routes:0};
+ for(const k of people)assert.doesNotMatch(briefing(k,ctx,'مرحبا كيفكم'),/لا أستطيع|[0-9]/);
+ assert.match(briefing('dev',ctx,'كيف كان العمل معاكم اليوم'),/452/);
+ assert.match(briefing('host',ctx,'كيف تشوفو العمل'),/2/);
+});

@@ -32,18 +32,18 @@ export async function meeting(el){
  <section class="box"><h2>المواعيد والمحاضر</h2><div id="rooms"></div></section>
  </aside><div>
  <section class="box"><div class="line"><h2>فريقك</h2>${button('stop','إيقاف الصوت')}</div>
- <div class="crew">${people.map(k=>`<article id="seat-${k}">${tag(k)}<b>${staff[k].name}</b><small>${staff[k].job}</small>${button('name-'+k,'سماع صوتها')}</article>`).join('')}</div>
- <details><summary>اختيار أصوات قراءة الردود</summary><p class="sub">تُسمع عيّنة الاسم بصوت الموظفة المحفوظ. تقرأ الأصوات العربية في جهازك نصوص الردود بنبرات مختلفة حسب الدعم. عند تعذّر النطق، يستخدم قارئ المنصة تنزيلًا أوليًا حتى ٣٣ م.ب. قد يعالج المتصفح الصوت عبر مزوّد خارجي.</p><div id="voices"></div></details>
+ <div class="crew">${people.map(k=>`<article id="seat-${k}">${tag(k)}<b>${staff[k].name}</b><small>${staff[k].job}</small>${button('name-'+k,'عيّنة الاسم')}</article>`).join('')}</div>
+ <details><summary>إعدادات قراءة الردود</summary><p class="sub">تُسمع عيّنة الاسم بصوت الموظفة المحفوظ. يقرأ قارئ المنصة الرد كاملًا بتنزيل أولي حتى ٣٣ م.ب. يمكنك اختيار أصوات جهازك إذا توفّرت. قد يعالج المتصفح الصوت عبر مزوّد خارجي.</p><label class="check"><input type="checkbox" id="device"> تفضيل أصوات الجهاز</label><div id="voices"></div></details>
  <div id="soundStatus" role="status"></div></section>
  <section class="box" id="dialogue" hidden><div class="line"><h2 id="phase"></h2>${button('download','تنزيل المحضر')}${button('close','إنهاء الاجتماع')}</div>
  <div id="record"></div>
  <form id="ask" hidden><div class="line"><label>توجيه السؤال<select id="target"><option value="all">الفريق كاملًا</option>${people.map(k=>'<option value="'+k+'">'+staff[k].name+'</option>').join('')}</select></label>${button('brief','تقرير الحالة')}</div>
+ <label class="check"><input type="checkbox" id="ai"> حوار ذكي ·  أوافق على إرسال السؤال وآخر رسالتين وموضوع الاجتماع ومؤشرات مجمّعة إلى مزوّد الذكاء الاصطناعي عند توفره</label>
  <label>رسالتك<textarea id="question" maxlength="1000" required rows="3" placeholder="اكتب سؤالك أو اضغط على الميكروفون"></textarea></label>
  <div class="line"><button class="btn primary" type="submit">إرسال</button>${button('mic','الميكروفون')}</div>
  <label class="check"><input type="checkbox" id="speak"> قراءة الردود تلقائيًا بالتتابع</label>
  <label class="check"><input type="checkbox" id="auto"> إرسال الكلام مباشرة بعد انتهاء الإملاء</label>
- <label class="check"><input type="checkbox" id="ai"> أوافق على إرسال السؤال وآخر رسالتين وموضوع الاجتماع ومؤشرات مجمّعة إلى مزوّد الذكاء الاصطناعي عند توفره</label>
- <small>الردود الافتراضية تقارير من بيانات المنصة. يُحفظ المحضر النصي في حساب المدير. لا تسجّل كلمات المرور أو البيانات الشخصية.</small></form>
+ <small>للحوار الحر فعّل الذكاء الاصطناعي. عند تعذّر الاتصال تُعرض معلومات محلية محدودة. يُحفظ المحضر النصي في حساب المدير. لا تسجّل كلمات المرور أو البيانات الشخصية.</small></form>
  <div id="retryBox" hidden>تعذر تأكيد حفظ الرد. ${button('retry','إعادة الحفظ')}</div>
  </section></div></div></section>`;
  const ask=$('#ask'),input=$('#question'),schedule=$('#schedule');
@@ -66,15 +66,17 @@ export async function meeting(el){
    const item=queue.shift();if(!item){stop();return;}
    const [k,text]=item;if(!is(k))return next();
    light(k);sound('الصوت الآن · '+staff[k].name);
-   const a=clip=new Audio(staff[k].file);
-   let advanced=false;
-   function advance(failed){
-    if(closed||audioId!==id||advanced)return;
-    advanced=true;clip=null;
-    if(!text){if(failed){stop();sound('تعذّر تحميل التعريف الصوتي.');}else next();return;}
-    voice.play(text,{profile:localVoice(k),progress:n=>sound(n===100?'تحضير نطق الرد…':'تحميل قارئ المنصة · '+n+'٪'),started:()=>sound('الصوت الآن · '+staff[k].name),done:next,error:code=>{if(id===audioId){stop();sound(audioHelp(code));}}});
+   if(text){
+    voice.play(text,{profile:localVoice(k),preferPlatform:!$('#device').checked,
+     progress:n=>sound(n===100?'تحضير نطق الرد…':'تحميل قارئ المنصة · '+n+'٪'),
+     started:()=>sound('تقرأ الرد الآن · '+staff[k].name),done:next,
+     error:code=>{if(id===audioId){stop();sound(audioHelp(code));}}});
+    return;
    }
-   a.onended=()=>advance(false);a.onerror=()=>advance(true);a.play().catch(()=>advance(true));
+   const a=clip=new Audio(staff[k].file);
+   a.onended=()=>{if(id===audioId){clip=null;next();}};
+   a.onerror=()=>{if(id===audioId){stop();sound('تعذّر تحميل التعريف الصوتي.');}};
+   a.play().catch(()=>a.onerror?.());
   }
   next();
  }
@@ -98,7 +100,7 @@ export async function meeting(el){
   if(html!==prior){$('#rooms').innerHTML=html;prior=html;for(const b of el.querySelectorAll('[data-room]'))b.disabled=writing;}
  }
  function transcript(){
-  const html=(turns.length>=100?'<small>يشمل العرض والتنزيل أحدث 100 مداخلة.</small>':'')+(turns.map((t,i)=>`<article class="turn"><small>المدير · ${time(t.created)} · ${staff[t.target]?.name||'الجميع'}</small><p>${esc(t.question)}</p>${people.filter(k=>t.replies[k]).map(k=>`<div class="reply"><strong>${staff[k].name}</strong> · <small>${t.replies[k].source==='model'?'رد توليدي':'بيانات المنصة'}</small><p>${esc(t.replies[k].text)}</p>${button('read-'+i+'-'+k,'استماع')}</div>`).join('')}</article>`).join(''));
+  const html=(turns.length>=100?'<small>يشمل العرض والتنزيل أحدث 100 مداخلة.</small>':'')+(turns.map((t,i)=>`<article class="turn"><small>المدير · ${time(t.created)} · ${staff[t.target]?.name||'الجميع'}</small><p>${esc(t.question)}</p>${people.filter(k=>t.replies[k]).map(k=>`<div class="reply"><strong>${staff[k].name}</strong> · <small>${t.replies[k].source==='model'?'رد توليدي':'رد محلي'}</small><p>${esc(t.replies[k].text)}</p>${button('read-'+i+'-'+k,'استماع')}</div>`).join('')}</article>`).join(''));
   const log=$('#record');const atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<50;
   log.innerHTML=html||'<p>لا توجد رسائل في المحضر بعد.</p>';
   if(atBottom)log.scrollTop=log.scrollHeight;
@@ -181,8 +183,8 @@ export async function meeting(el){
   update(r,true);pending=null;$('#retryBox').hidden=true;input.value='';
   const entries=Object.entries(next.replies);
   const fallback=$('#ai').checked&&entries.some(([,v])=>v.source==='data');
-  say(fallback?'حُفظ المحضر. تعذّر توليد بعض الإجابات، وأُدرجت تقارير البيانات مع توضيح مصدرها.':'حُفظت المداخلة في المحضر.');
-  if(fallback)$('#ai').checked=false;
+  say(fallback?'حُفظ المحضر. تعذّر توليد بعض الإجابات، وظهرت ردود محلية، يمكنك إعادة المحاولة.':'حُفظت المداخلة في المحضر.');
+  
   if($('#speak').checked&&!ask.hidden)play(entries.map(([k,v])=>[k,v.text]));
  }
  ask.onsubmit=async e=>{
@@ -205,7 +207,7 @@ export async function meeting(el){
   const lines=[room.title,'توقيت عدن · '+time(room.starts)+' — '+time(room.ends)];
   for(const t of turns){
    lines.push('',time(t.created)+' · المدير',t.question);
-   for(const k of people)if(t.replies[k])lines.push(staff[k].name+' · '+(t.replies[k].source==='model'?'رد توليدي':'بيانات المنصة'),t.replies[k].text);
+   for(const k of people)if(t.replies[k])lines.push(staff[k].name+' · '+(t.replies[k].source==='model'?'رد توليدي':'رد محلي'),t.replies[k].text);
   }
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/plain;charset=utf-8'}));a.download='QY-'+room.id+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
  }
