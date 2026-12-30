@@ -54,7 +54,7 @@ function requestCard(r){
  ${adminDocuments(r.documents,r.user_id)}
  <div class="actions">${withCourse?'<button type="button" class="btn outline" data-bill>الفاتورة</button>':''}
  ${Object.keys(files).filter(k=>k!=='receipt'||withCourse).map(k=>k==='receipt'&&r.fee_object&&!id.latest_files?.receipt?doc(r.fee_object,'سند التحويل'):`<button class="btn outline" data-doc="${k}">${files[k]}${id.latest_files?.[k]?' · محدّث':''}</button>`).join('')}</div>
- <div class="actions">${r.status!=='approved'?`<button class="btn primary" data-status="approved">${withCourse?'قبول الطلب':'قبول الوثائق'}</button>`:''}
+ <div class="actions">${r.installments?'<a class="btn primary" href="/admin/#payments?member='+encodeURIComponent(r.member)+'">مراجعة دفع التقسيط</a>':r.status!=='approved'?`<button class="btn primary" data-status="approved">${withCourse?'تأكيد دفع الطالب وقبول الطلب':'قبول الوثائق'}</button>`:''}
  <button class="btn outline" data-reject>${r.status==='rejected'?'تعديل سبب الرفض':'رفض مع توضيح'}</button>
  ${r.status!=='pending'?'<button class="btn outline" data-status="pending">إعادة للمراجعة</button>':''}
  ${withCourse&&r.status==='approved'?'<button type="button" class="btn outline" data-certificate>التقدّم والشهادة</button>':''}</div>

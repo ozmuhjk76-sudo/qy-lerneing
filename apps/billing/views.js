@@ -98,6 +98,7 @@ function invoiceSheet(i){
  <h2>فاتورة اشتراك تعليمي</h2><p>تاريخ الإصدار ${esc(new Date(i.issued).toLocaleDateString('ar-YE',{timeZone:'Asia/Aden'}))} · الطلب ${esc(statusText(i.status))}</p>
  <div class="bill-grid">${labels.map(([key,value])=>`<div><small>${key}</small><bdi>${esc(value||missing)}</bdi></div>`).join('')}</div>
  <div class="bill-total row"><strong>${esc(i.course)}</strong><strong><bdi>${esc(money)}</bdi></strong></div>
+ ${i.plan_paid!=null?'<p>التقسيط · المدفوع من الدورة '+Number(i.plan_paid).toFixed(2)+' دولار · رسوم التحقق المنفصلة '+(i.plan_paid>0?'٢٠ دولارًا':'قيد المراجعة')+'</p>':''}
  <small>فاتورة للرسوم التعليمية. يتولى فريق الإدارة مطابقة السند مع الاستلام. هذه الوثيقة لا تُثبت وصول الحوالة إلى المستفيد.</small></article>`;
 }
 function printSheet(root){
@@ -126,13 +127,14 @@ async function showInvoice(root,student=null,reveal=false){
   });
  }catch(e){root.textContent=e.message;}
 }
-async function sendInvoice(d,access,price,fee_object){
+async function sendInvoice(d,access,price,fee_object,plan){
  const fields=Object.fromEntries(['full_name','dob','phone','country','provider','reported','currency','confirmation','specialty','course'].map(k=>[k,String(d.get(k)||'').trim()]));
- try{await rest('rpc/qy_submit_invoice',access,'POST',{d:{...fields,usd:price,fee_object}});}
+ try{await rest('rpc/qy_submit_invoice',access,'POST',{d:{...fields,usd:price,fee_object,plan}});}
  catch(e){
+  if(e.code==='QY006')throw Error('راجع مبلغ الدفعة الأولى ووثائق الضمان.');
   if(e.code==='QY001')throw Error('تحقّق من الاسم وتاريخ الميلاد والهاتف والدولة.');
   if(e.code==='QY002')throw Error('راجع المبلغ ووسيلة الدفع وحدّث الصفحة للتحقق من السعر.');
-  if(e.status!==409)throw e;
+  if(plan||e.status!==409)throw e;
   await rest('rpc/qy_billing',access,'POST',{op:'invoice',d:{}});
  }
 }

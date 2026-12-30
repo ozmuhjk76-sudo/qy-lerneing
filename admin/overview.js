@@ -15,6 +15,7 @@ export async function overview(root,compact=false){
    <section class="panel"><h2>النشاط التعليمي</h2>${grid([['الحسابات التعليمية دون المدير',r.students],['اشتراكات معتمدة',r.approved],['الدورات',r.courses],['الدروس',r.lessons],['الملفات',r.files],['شهادات الإتمام',r.certificates]])}</section>
    <section class="panel stack"><h2>التحصيل من فواتير الدورات المعتمدة</h2>
    ${r.receipts.map(x=>`<div class="row"><strong dir="ltr">${fmt(x.amount)} ${esc(x.currency)}</strong><span>${fmt(x.sales)} فاتورة</span></div>`).join('')||'<p>لا توجد مبالغ موثّقة لفواتير معتمدة بعد.</p>'}
+   <h3>التقسيط بالدولار</h3>${grid([['المحصّل للدورات',r.installment_usd||0],['مخصص التحقق من الضامن',r.verifier_usd||0]])}
    <p>المبالغ حسب عملة السداد. تُستبعد المبيعات المستردة والفواتير التي لم يُسجّل فيها مبلغ.</p>
    <h3>نتيجة المبيعات المؤهلة بالريال اليمني</h3>
    ${grid([['عدد المبيعات المؤهلة',f.sales],['الإيراد',f.gross],['التكاليف المسجلة',f.costs],['التزامات العمولات',f.liability],['المحوّل',f.paid],['المحجوز للسحب',f.held]])}

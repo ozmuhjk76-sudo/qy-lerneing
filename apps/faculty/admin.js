@@ -43,7 +43,7 @@ async function management(el){
  for(const f of el.querySelectorAll('form')){
   const op=f.dataset.op;
   if(op==='approve'){
-   const update=()=>{const approval=f.elements.status.value==='approved';f.querySelector('[data-approval]').hidden=!approval;f.elements.paid.required=approval;f.elements.note.required=!approval;};
+   const update=()=>{const approval=f.elements.status.value==='approved';f.querySelector('[data-approval]').hidden=!approval;f.elements.paid.required=approval;f.querySelector('button[type=submit]').textContent=approval?'تأكيد دفع المدرّس واعتماده':'تأكيد القرار';f.elements.note.required=!approval;};
    f.elements.status.onchange=update;update();
   }
   bind(f,async d=>{
