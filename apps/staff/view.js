@@ -81,7 +81,7 @@ async function workspace(el,initial,boss=false){
  <div class="line" id="quickStaff"></div>
  <form id="askStaff"><label>رسالتك<textarea name="ask" maxlength="1000" required rows="2" placeholder="اكتب سؤالك هنا…"></textarea></label>
  <div class="line"><button class="btn primary" type="submit">إرسال</button>${chip('mic','الميكروفون')}${chip('voice','قراءة تلقائية')}${chip('loop','حوار صوتي')}</div>
- <label class="check"><input id="generative" type="checkbox"> أوافق على إرسال سؤالي وآخر أربع رسائل وسياق مختصر إلى مزوّد الذكاء الاصطناعي عند توفره</label>
+ <label class="check"><input id="generative" type="checkbox"> أوافق على إرسال سؤالي وآخر أربع رسائل وسياق مختصر إلى خدمة الذكاء الاصطناعي في Cloudflare</label>
  <label class="check"><input id="saveTalk" type="checkbox"> حفظ المحادثة في هذا التبويب حتى الخروج</label>
  <div class="line">${chip('forget','مسح المحادثات')}</div></form>
  <small>قد يعالج المتصفح الصوت عبر مزوّد خارجي. الإحالات والتقارير المحفوظة مستقلة عن سجل المحادثة.</small>

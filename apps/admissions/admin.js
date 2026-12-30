@@ -93,6 +93,7 @@ async function panel(el){
  rows=people.map(p=>({...p,status:p.status||p.identity?.status||"incomplete"})).sort((a,b)=>new Date(b.identity?.revised_at||b.identity?.created_at||b.registered)-new Date(a.identity?.revised_at||a.identity?.created_at||a.registered));
  if(el.isConnected)draw();
  }
+ if(route==='requests')$('#q').value=new URLSearchParams(query).get('member')||'';
  $('#q').oninput=draw;$('#state').onchange=draw;
  $('#refresh').onclick=async()=>{try{await reload();overview();await report();}catch(error){msg(status,error.message,true);}};$('#out').onclick=async()=>{release();await leave();};
  $('#requests').onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled||b.dataset.asset||b.dataset.resend)return;const id=b.closest('[data-id]').dataset.id,row=rows.find(r=>r.user_id===id);const next=b.dataset.status;

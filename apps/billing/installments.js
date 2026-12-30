@@ -61,7 +61,7 @@ export function ledger(p){
 export function studentFees(info,row){
  const p=info.plan,reason=info.holds.all||info.holds.student;
  if(reason)return '<section class="panel"><h2>الدراسة موقوفة إداريًا</h2><p>'+esc(reason)+'</p><a href="/#support">تواصل مع الإدارة</a></section>';
- if(!p&&(!row||row.status!=='pending'||info.currency==='USD'&&Number(info.reported)!==30))return '';
+ if(!p&&(!row||row.status!=='pending'||Number(info.quote)!==100||info.currency==='USD'&&Number(info.reported)!==30))return '';
  const waiting=p?.proofs.some(x=>x.state==='pending'),reapply=!p?.started;
  const max=Math.min(15,100-(p?.paid||0)).toFixed(2);
  return `<section class="panel stack"><h2>التقسيط</h2>${p?ledger(p):''}

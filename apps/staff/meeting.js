@@ -38,7 +38,7 @@ export async function meeting(el){
  <section class="box" id="dialogue" hidden><div class="line"><h2 id="phase"></h2>${button('download','تنزيل المحضر')}${button('close','إنهاء الاجتماع')}</div>
  <div id="record"></div>
  <form id="ask" hidden><div class="line"><label>توجيه السؤال<select id="target"><option value="all">الفريق كاملًا</option>${people.map(k=>'<option value="'+k+'">'+staff[k].name+'</option>').join('')}</select></label>${button('brief','تقرير الحالة')}</div>
- <label class="check"><input type="checkbox" id="ai"> حوار ذكي ·  أوافق على إرسال السؤال وآخر رسالتين وموضوع الاجتماع ومؤشرات مجمّعة إلى مزوّد الذكاء الاصطناعي عند توفره</label>
+ <label class="check"><input type="checkbox" id="ai"> حوار ذكي ·  أوافق على إرسال السؤال وسياق المحادثة الأخير وموضوع الاجتماع ومؤشرات القسم إلى خدمة الذكاء الاصطناعي في Cloudflare</label>
  <label>رسالتك<textarea id="question" maxlength="1000" required rows="3" placeholder="اكتب سؤالك أو اضغط على الميكروفون"></textarea></label>
  <div class="line"><button class="btn primary" type="submit">إرسال</button>${button('mic','الميكروفون')}</div>
  <label class="check"><input type="checkbox" id="speak"> قراءة الردود تلقائيًا بالتتابع</label>

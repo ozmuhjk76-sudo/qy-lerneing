@@ -55,7 +55,7 @@ test('Worker uses the validated meeting RPC and quota before generating, keeping
  const req={headers:{authorization:'Bearer private-session'},method:'POST',body:{agent:'host',meeting:'room',message:'كيف العمل اليوم؟',history:[{role:'user',text:'مرحبا'}]},aiBinding:{run:async(model,opts)=>{inference=JSON.stringify(opts);return {response:'توجد ثمانية طلبات.'}}}};
  const res={setHeader(){},json(d){this.data=d}};
  await handler(req,res);assert.deepEqual(calls.map(x=>x.split('/').at(-1)),['qy_meeting','qy_staff_inbox']);
- assert.match(inference,/مرحبا/);assert.match(inference,/pending/);assert.doesNotMatch(inference,/private-session/);assert.match(res.data.answer,/ثمانية/);
+ assert.match(inference,/مرحبا/);assert.match(inference,/طلبات_معلقة/);assert.doesNotMatch(inference,/private-session/);assert.match(res.data.answer,/ثمانية/);
 });
 test('Worker extracts chat-completions responses for public reception',async()=>{
  const handler=new Function('fetch','process','AbortSignal',source.replace('export default ','')+';return handler;')(async url=>({ok:true,json:async()=>url.endsWith('qy_staff_inbox')?true:[]}),undefined,{timeout:()=>undefined});

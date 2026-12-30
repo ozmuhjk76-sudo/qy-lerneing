@@ -24,10 +24,10 @@ function review(r){
 function row(r,i){
  const h=r.holds;
  return `<article class="panel stack" data-index="${i}" style="overflow-wrap:anywhere;min-width:0">
- <div class="row"><h2>${esc(r.name)} · <bdi>${esc(r.code)}</bdi></h2><strong>${r.manager?'المدير':r.allowed?'الدراسة متاحة':'الدروس مغلقة'}</strong></div>
+ <div class="row"><h2>${esc(String(r.name||'').split(' · ')[0])} · <bdi>${esc(r.code)}</bdi></h2><strong>${r.manager?'المدير':r.allowed?'الدراسة متاحة':'الدروس مغلقة'}</strong></div>
  <p>${esc(r.course||'لم يحدّد دورة')}${r.partner?' · شريك معتمد':''}</p>
  ${review(r)}
- <div class="actions">${!r.plan&&r.status==='pending'?'<a class="btn primary" href="/admin/#requests">تأكيد دفع الطالب من القبول</a>':''}
+ <div class="actions">${!r.plan&&r.status==='pending'?'<a class="btn primary" href="/admin/#requests?member='+encodeURIComponent(r.code)+'">تأكيد دفع الطالب من القبول</a>':''}
  ${r.teacher==='pending'?'<a class="btn primary" href="/admin/#campus">تأكيد دفع المدرّس</a>':''}
  ${action('preview','احتساب العمولة')}</div>
  ${r.manager?'':`<details><summary>الحظر وإدارة الصلاحيات · ${Object.keys(h).length} موقوفة</summary>
@@ -41,7 +41,7 @@ export async function desk(el,query){
  el.innerHTML=`<section class="container page stack admissions"><div class="row"><a class="inline" href="/admin/">إدارة القبول</a>${action('refresh','تحديث')}</div>
  <header class="hq-banner"><h1>المدفوعات والصلاحيات</h1><p>${data.filter(pending).length} طلبات تقسيط وسندات بانتظار المراجعة · ${data.filter(r=>r.plan?.expired||r.plan?.restart).length} متوقفة بسبب السداد</p></header>
  <section class="panel stack">${field('البحث بالاسم أو رقم العضوية','member','search','autocomplete="off"')}<label class="check"><input type="checkbox" name="pending">طلبات التقسيط المعلّقة فقط</label>
- <small>احتساب العمولة يعرض ٣٠ دولارًا لكل مستوى مكتمل من المبيعات المسدّدة. لا يضيف رصيدًا للمحفظة.</small></section><div class="stack" data-items></div></section>`;
+ <small>احتساب العمولة يعرض ٣٠ دولارًا لكل مستوى مكتمل من المبيعات المسدّدة. لا يضيف رصيدًا للمحفظة.</small></section><div role="status" aria-live="polite" data-result></div><div class="stack" data-items></div></section>`;
  const find=el.querySelector('[name=member]'),filter=el.querySelector('[name=pending]'),list=el.querySelector('[data-items]');
  find.value=new URLSearchParams(query).get('member')||'';
  const render=()=>{
@@ -75,7 +75,11 @@ export async function desk(el,query){
     out.textContent=v.eligible===false?'غير مؤهل حاليًا. راجع اعتماد الشراكة وسداد الدورة.':'المستويات المكتملة '+v.depth+' · الإجمالي التقديري '+v.preview_usd+' دولار. لا يوجد قيد مالي جديد.';
     out.scrollIntoView({block:'nearest'});return;
    }
-   if(el.isConnected)await reload();
+   if(el.isConnected){
+    await reload();
+    const notice=el.querySelector('[data-result]');
+    if(notice){notice.textContent='تم حفظ القرار للعضوية '+r.code+' · '+b.textContent;notice.scrollIntoView({block:'nearest'});}
+   }
   }catch(err){out.textContent=err.message;}
   finally{b.disabled=false;}
  };
