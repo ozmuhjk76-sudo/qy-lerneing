@@ -51,7 +51,12 @@ function wireRoutes(form,manager=false){
   try{
    const list=await rpc(manager?'admin':'student','routes',{country:country.value});
    if(rev!==revision)return;
-   rows=list.slice().sort((a,b)=>Number(b.provider==='kuraimi')-Number(a.provider==='kuraimi'));
+   rows=list.filter(r=>manager||r.enabled).sort((a,b)=>Number(b.provider==='kuraimi')-Number(a.provider==='kuraimi'));
+   if(!rows.length&&!manager){
+    provider.innerHTML=opts([['','لا توجد وسيلة مفعّلة']]);
+    box.textContent='لا تحوّل أي مبلغ الآن. تواصل مع الإدارة لتأكيد وسيلة السداد المتاحة في بلدك.';
+    return;
+   }
    provider.innerHTML=opts(rows.map(r=>[r.provider,providerName(r.provider)+(manager?(r.enabled?' · متاحة':' · متوقفة'):'')]));
    select();
   }catch(e){if(rev===revision)box.textContent=e.message+' أعد اختيار الدولة للمحاولة مجدداً.';}
@@ -98,7 +103,7 @@ function invoiceSheet(i){
  <h2>فاتورة اشتراك تعليمي</h2><p>تاريخ الإصدار ${esc(new Date(i.issued).toLocaleDateString('ar-YE',{timeZone:'Asia/Aden'}))} · الطلب ${esc(statusText(i.status))}</p>
  <div class="bill-grid">${labels.map(([key,value])=>`<div><small>${key}</small><bdi>${esc(value||missing)}</bdi></div>`).join('')}</div>
  <div class="bill-total row"><strong>${esc(i.course)}</strong><strong><bdi>${esc(money)}</bdi></strong></div>
- ${i.plan_paid!=null?'<p>التقسيط · المدفوع من الدورة '+Number(i.plan_paid).toFixed(2)+' دولار · رسوم التحقق المنفصلة '+(i.plan_paid>0?'٢٠ دولارًا':'قيد المراجعة')+'</p>':''}
+ ${i.plan_paid!=null?'<p>التقسيط · المدفوع من الدورة '+Number(i.plan_paid).toFixed(2)+' دولار · المتبقي من الدورة '+Math.max(0,Number(i.usd)-Number(i.plan_paid)).toFixed(2)+' دولار · رسوم التحقق المنفصلة '+(i.plan_paid>0?'٢٠ دولارًا':'٢٠ دولارًا قيد المراجعة')+' · الإجمالي مع التحقق '+(Number(i.usd)+20).toFixed(2)+' دولار</p>':''}
  ${i.plan_paid==null&&i.status==='approved'&&i.reported&&i.usd?'<p>الدفع المباشر معتمد من الإدارة.</p>':''}
  <small>فاتورة للرسوم التعليمية. يتولى فريق الإدارة مطابقة السند مع الاستلام. هذه الوثيقة لا تُثبت وصول الحوالة إلى المستفيد.</small></article>`;
 }

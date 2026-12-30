@@ -5,6 +5,7 @@ import {fmt,validateFile} from '../campus/models.js';
 export async function payments(op,d={},role='student'){
  try{return await rest('rpc/qy_payments',await token(role),'POST',{op,d});}
  catch(e){
+  if(e.code==='QY009')throw Error('أدخل مرجع حوالة واضحًا من ٤ إلى ٩٠ حرفًا دون المسافات.');
   if(e.code==='QY006')throw Error('يجب أن يطابق السند دفعة البداية البالغة ٣٠ دولارًا. تواصل مع الإدارة لمراجعة الفاتورة.');
   if(e.code==='23505')throw Error('يوجد سند قيد المراجعة أو مرجع مستخدم سابقًا. حدّث الصفحة.');
   if(['P0002','QY003'].includes(e.code))throw Error('تغيّر الطلب. حدّث الصفحة قبل اتخاذ القرار.');
@@ -29,13 +30,15 @@ export const choice=`<div data-choice><fieldset class="bill-fields"><legend>كي
 <label class="check" data-split><input name="payment_mode" type="radio" value="installment">تقسيط · ٤٥ يومًا</label>
 <p class="note" data-due aria-live="polite"></p></fieldset>
 <fieldset class="bill-fields" data-guarantee hidden disabled><legend>مستندات التقسيط</legend>${guarantee()}<strong>أرفق في الفاتورة سند ٣٠ دولارًا أو ما يعادله بعملة التحويل.</strong></fieldset></div>`;
-export function togglePlan(form,value){
+export function togglePlan(form,value,local){
  const docs=form.querySelector('[data-guarantee]'),split=form.querySelector('[data-split]'),modes=form.elements.payment_mode;
  split.hidden=value!==100;
  if(split.hidden)modes.value='direct';
  const show=()=>{
   const part=modes.value==='installment',amount=part?30:value;
   docs.disabled=docs.hidden=!part;
+  const estimate=form.querySelector('[data-estimate]');
+  if(estimate&&local)estimate.textContent='المقابل المحلي الاسترشادي للدفعة الحالية '+local(amount)+' · أكّد مبلغ التحويل مع الإدارة قبل الدفع.';
   form.querySelector('[data-due]').textContent=part?'المطلوب الآن ٣٠ دولارًا. منها ١٠ للدورة و٢٠ للتحقق. يتبقى ٩٠ دولارًا من الدورة.':'المطلوب الآن '+value+' دولارًا. لا توجد رسوم تقسيط.';
   const {reported,currency}=form.elements;
   const validate=()=>reported.setCustomValidity(currency.value==='USD'&&reported.value&&Number(reported.value)!==amount?'المبلغ المطلوب '+amount+' دولارًا.':'');

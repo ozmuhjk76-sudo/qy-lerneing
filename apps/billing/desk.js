@@ -1,3 +1,4 @@
+import {mountCollections} from './collections.js';
 import {esc,field} from '../../scripts/ui.js';
 import {doc,connectDocs} from '../campus/models.js';
 import {payments,ledger} from './installments.js';
@@ -43,7 +44,7 @@ function row(r,i){
  ${record(r)}${review(r)}
  <div class="actions">${!r.plan&&r.status==='pending'?'<a class="btn primary" href="/admin/#requests?member='+encodeURIComponent(r.code)+'">تأكيد دفع الطالب من القبول</a>':''}
  ${r.teacher==='pending'?'<a class="btn primary" href="/admin/#campus">تأكيد دفع المدرّس</a>':''}
- ${action('preview','احتساب العمولة')}</div>
+ ${action('preview','معاينة احتساب العمولة')}</div>
  ${r.manager?'':`<details><summary>الحظر وإدارة الصلاحيات · ${Object.keys(h).length} موقوفة</summary>
  <small>يرتبط الحظر بمعرّف العضو. يبقى تسجيل الدخول والتواصل مع الإدارة متاحين.</small>
  ${Object.entries(scopes).map(([key,title])=>'<div class="row"><span>'+title+(h[key]?' · '+esc(h[key]):'')+'</span>'+action(h[key]?'resume':'hold',h[key]?'رفع الحظر':({student:'حظر الطالب',teacher:'حظر المدرّس',partner:'إيقاف الشريك',all:'حظر المعرّف'})[key],key)+'</div>').join('')}</details>`}
@@ -54,8 +55,9 @@ export async function desk(el,query){
  const data=await call('list');if(!el.isConnected)return;
  el.innerHTML=`<section class="container page stack admissions"><div class="row"><a class="inline" href="/admin/">إدارة القبول</a>${action('refresh','تحديث')}</div>
  <header class="hq-banner"><h1>المدفوعات والصلاحيات</h1><p>${data.filter(pending).length} طلبات تقسيط وسندات بانتظار المراجعة · ${data.filter(r=>r.plan?.expired||r.plan?.restart).length} متوقفة بسبب السداد</p></header>
- ${receipts(data)}<section class="panel stack">${field('البحث بالاسم أو رقم العضوية','member','search','autocomplete="off"')}<label class="check"><input type="checkbox" name="pending">طلبات التقسيط المعلّقة فقط</label>
- <small>احتساب العمولة يعرض ٣٠ دولارًا لكل مستوى مكتمل من المبيعات المسدّدة. لا يضيف رصيدًا للمحفظة.</small></section><div role="status" aria-live="polite" data-result></div><div class="stack" data-items></div></section>`;
+ <section class="panel stack" data-collections></section><details><summary>تفصيل الدفع المباشر والتقسيط لجميع الأعضاء</summary>${receipts(data)}</details><section class="panel stack">${field('البحث بالاسم أو رقم العضوية','member','search','autocomplete="off"')}<label class="check"><input type="checkbox" name="pending">طلبات التقسيط المعلّقة فقط</label>
+ <small>احتساب العمولات متوقف. المعاينة لا تضيف رصيدًا للمحفظة.</small></section><div role="status" aria-live="polite" data-result></div><div class="stack" data-items></div></section>`;
+ mountCollections(el.querySelector('[data-collections]'),data);
  const find=el.querySelector('[name=member]'),filter=el.querySelector('[name=pending]'),list=el.querySelector('[data-items]');
  find.value=new URLSearchParams(query).get('member')||'';
  const render=()=>{

@@ -2,7 +2,7 @@ import {localVoice} from './people.js';
 import {reader,audioHelp} from './speech.js';
 import {has,token,rest} from '../../scripts/service.js';
 import {esc} from '../../scripts/ui.js';
-import {guide,exercise,normalize,lessonText} from './tools.js';
+import {officialAnswer,guide,exercise,normalize,lessonText} from './tools.js';
 const team={
  host:['سارة','الاستقبال وخدمة الطلاب','#92512e','M4 16v-5a8 8 0 0 1 16 0v6a4 4 0 0 1-4 4h-4M4 11h4v6H4zM16 11h4v6h-4z'],
  coach:['نعمة','التدريب الشخصي','#226159','M2 8l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 8v9'],
@@ -122,7 +122,7 @@ async function workspace(el,initial,boss=false){
   <label>تعليمات أو ملاحظة<textarea id="instruction" rows="3" maxlength="1100"></textarea></label>
   <div class="line">${chip('task','إنشاء مهمة')}${chip('review','طلب موافقة')}${chip('handoff','إرسال رسالة')}</div>
   <div class="line">${chip('report','حفظ آخر رد كتقرير')}${chip('forward','إحالة آخر رد للمختص')}</div>`:
-  `<h2>${a==='host'?'روابط سريعة':'أدوات المتدرب'}</h2><div class="line">${(a==='host'?[['catalog','الدورات'],['register','إنشاء حساب'],['login','الدخول'],['recover','استعادة الحساب'],['pricing','الرسوم']]:[['classroom','دورتي'],['live','المحاضرات الحية']]).map(([k,v])=>`<a class="chip" href="/#${k}">${v}</a>`).join('')}<a class="chip" href="/#support">دعم الإدارة</a></div>
+  `<h2>${a==='host'?'روابط سريعة':'أدوات المتدرب'}</h2><div class="line">${(a==='host'?[['catalog','الدورات'],['register','إنشاء حساب'],['login','الدخول'],['recover','استعادة الحساب'],['pricing','الرسوم'],['trial','عيّنات مجانية']]:[['classroom','دورتي'],['live','المحاضرات الحية']]).map(([k,v])=>`<a class="chip" href="/#${k}">${v}</a>`).join('')}<a class="chip" href="/#support">دعم الإدارة</a></div>
   <h3 style="margin-top:22px">طلب مساعدة</h3><label>اكتب فقط ما تريد إرساله للفريق<textarea id="instruction" rows="3" maxlength="790"></textarea></label>
   <div class="line">${chip('transfer','إحالة لمودّة')}${chip('secure','بلاغ للحماية')}</div>`;
  }
@@ -180,7 +180,10 @@ async function workspace(el,initial,boss=false){
   const submit=$('#askStaff button[type=submit]');submit.disabled=true;submit.textContent='جارٍ العمل…';
   let reply='',source='أداة مباشرة',attempt=quiz[agent];
   try{
-   if(agent==='coach'&&attempt&&!direct){
+   const official=agent==='host'&&officialAnswer(message);
+   if(official){
+    reply=official;source='دليل الأكاديمية';
+   }else if(agent==='coach'&&attempt&&!direct){
     reply=normalize(message)===attempt.answer?'إجابة صحيحة. جرّب شرح المفهوم بمثال من عملك.':'الكلمة في النص هي «'+attempt.original+'». راجع جملة الدرس ثم جرّب تمرينًا آخر.';
     delete quiz[agent];
    }else if(!direct&&$('#generative').checked){
