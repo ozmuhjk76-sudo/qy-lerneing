@@ -61,6 +61,42 @@ function wire(el,boss,draw){
  });
 }
 const eventLabel=kind=>({pending:'استحقاق معلّق',approved:'عمولة معتمدة',void:'إلغاء معلّق',reversal:'عكس عمولة','withdrawal.pending':'حجز سحب','withdrawal.paid':'توثيق الدفع','withdrawal.rejected':'فك حجز','withdrawal.approved':'اعتماد سحب'})[kind]||kind;
+// Export a partner's own existing read-only desk snapshot. No accrual or placement changes.
+function statementCSV(r,now=new Date()){
+ const member=String(r?.code||'');
+ if(!/^qy[0-9]{4,12}$/i.test(member)||!Array.isArray(r?.referrals)||!r.wallet)throw Error('Incomplete statement');
+ const refs=r.referrals.map(x=>String(x.code||''));
+ if(refs.some(code=>!/^qy[0-9]{4,12}$/i.test(code)))throw Error('Invalid referral code');
+ const amount=key=>{
+  const v=r.wallet[key],n=Number(v);
+  if(v==null||v===''||!Number.isSafeInteger(n))throw Error('Missing or invalid balance');
+  return n;
+ };
+ const rows=[
+ [tr('كشف حساب الشريك — سجل المنصة','Partner statement — platform record')],
+ [tr('رقم العضوية','Member ID'),member],
+ [tr('وقت الإصدار بتوقيت عدن','Issued at Aden time'),now.toLocaleString(lang()?'en-GB':'ar-YE',{timeZone:'Asia/Aden'})],
+ [tr('حالة الاحتساب المالي','Financial accrual status'),r.live?tr('مفعّل','Active'):tr('غير مفعّل','Inactive')],
+ [tr('إجمالي الإحالات المباشرة','Direct referrals total'),refs.length],
+ [tr('إجمالي العمولات المسجلة (تشمل المعلقة)','Total recorded commissions (including pending)'),amount('earned'),'YER'],
+ [tr('العمولات المعتمدة','Approved commissions'),amount('approved'),'YER'],
+ [tr('العمولات المعلقة','Pending commissions'),amount('pending'),'YER'],
+ [tr('المحجوز للسحب','Held for withdrawal'),amount('held'),'YER'],
+ [tr('المبالغ الموثق صرفها','Recorded paid amounts'),amount('paid'),'YER'],
+ [tr('رصيد المحفظة المتاح بعد الحجز والصرف','Available balance after holds and payments'),amount('available'),'YER'],
+ [tr('الإحالة لا تعني استحقاق عمولة أو تفعيل الشراكة. لا يشمل الكشف تقديرات أو أرباحًا غير مقيدة.','A referral does not mean a commission or active partnership. No projections or unbooked earnings are included.')],
+ [],
+ [tr('أرقام العضويات المحالة مباشرة','Directly referred member IDs')],
+ ...refs.map(code=>[code])
+ ];
+ const cell=v=>{const s=String(v??'');return '"'+((typeof v!=='number'&&/^[\s]*[=+\-@]/.test(s))?"'"+s:s).replace(/"/g,'""')+'"';};
+ return '\ufeff'+rows.map(row=>row.map(cell).join(',')).join('\r\n');
+}
+function downloadStatement(csv,member){
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+ a.href=url;a.download='QY-statement-'+member.toLowerCase()+'.csv';
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
 async function mountOffice(el,leave){
  let seq=0,page=0;
  async function draw(focus=''){
@@ -91,6 +127,8 @@ async function mountOffice(el,leave){
   <p>${tr('كل مبيعة مؤهلة تمنح نقطة. يُشترط توفر ميزانية كل مبيعة عند الموازنة، وتُرحّل النقاط غير المستخدمة.','Each qualified sale earns a point. Unused points carry forward. Matching also requires sufficient budget on every sale.')}</p></section>
   <div data-level-preview></div>
   ${graph(r)}
+  <section class="panel stack"><h2>${tr('كشف حساب الشريك','Partner statement')}</h2><p>${tr('نزّل أرقام الإحالات المباشرة والعمولات المعتمدة والمبالغ الموثق صرفها كما هي مسجّلة. لا يتضمن تقديرات أو معلومات شخصية لأعضاء آخرين.','Download direct referral IDs, approved commissions and recorded paid amounts. No estimates or other members’ personal information.')}</p>
+  <div class="actions">${btn(tr('تنزيل كشف حساب (CSV)','Download statement (CSV)'),'data-statement')}</div><p role="status" aria-live="polite" data-statement-result></p></section>
   <details class="panel"><summary>${tr('إحالاتي','My referrals')} · ${fmt(r.referrals.length)}</summary>
   ${r.referrals.map(x=>`<p><bdi>${esc(x.code)}</bdi> · ${x.parent?esc(x.parent)+' · '+(x.side==='right'?tr('يمين','Right'):tr('يسار','Left')):tr('بانتظار التسكين','Awaiting placement')}</p>`).join('')}</details>
   <section class="panel"><h2>${tr('محفظتي','Wallet')}</h2>
@@ -102,6 +140,18 @@ async function mountOffice(el,leave){
   const level=el.querySelector('[data-level-preview]');
   import('./application.js').then(x=>x.preview(level,'partner'));
   wire(el,false,draw);
+  const statement=el.querySelector('[data-statement]'),statementResult=el.querySelector('[data-statement-result]');
+  statement.onclick=async()=>{
+   statement.disabled=true;statementResult.textContent=tr('جارٍ تحديث كشف الحساب…','Refreshing statement…');
+   try{
+    const own=await rpc('partner','desk',{focus:'',page:0});
+    if(!statement.isConnected||seq!==cur)return;
+    if(own.code!==r.code)throw Error('Session changed');
+    downloadStatement(statementCSV(own),own.code);
+    statementResult.textContent=tr('تم إعداد الكشف. راجعه في التنزيلات وحافظ على خصوصيته.','Statement prepared. Check Downloads and keep it private.');
+   }catch{if(statement.isConnected&&seq===cur)statementResult.textContent=tr('تعذّر إعداد كشف حديث؛ حدّث الصفحة أو سجّل الدخول مجددًا.','Unable to prepare a current statement. Refresh or sign in again.');}
+   finally{if(statement.isConnected)statement.disabled=false;}
+  };
   el.querySelector('[data-refresh]').onclick=()=>draw();
   el.querySelector('[data-exit]').onclick=async()=>{await logout('partner');leave();};
   for(const b of el.querySelectorAll('[data-turn-ledger]'))b.onclick=()=>{page+=Number(b.dataset.turnLedger);draw();};
