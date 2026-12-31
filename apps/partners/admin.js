@@ -2,6 +2,26 @@ import {rpc,graph,wire,tr,lang,money,fmt,btn,linkBtn,stat,placement,send} from '
 import {project} from './projection.js';
 import {mountFinance} from './finance.js';
 import {esc,opts,field} from '../../scripts/ui.js';
+import {rest,token} from '../../scripts/service.js';
+
+// Keep ordinary approved tuition separate from qualified commission sales.
+function tuitionMetrics(r){
+ if(!Array.isArray(r?.receipts))throw Error('Missing receipt summary');
+ const rows=[];
+ for(const item of r.receipts){
+  const currency=String(item.currency||'');
+  const amount=Number(item.amount),count=Number(item.sales);
+  if(!/^[A-Z]{3}$/.test(currency)||!Number.isFinite(amount)||amount<0||!Number.isSafeInteger(count)||count<0)throw Error('Invalid receipt summary');
+  rows.push([tr('فواتير مباشرة معتمدة','Approved direct invoices')+' · '+currency,fmt(count)]);
+  rows.push([tr('رسوم مباشرة مسجّلة','Recorded direct tuition')+' · '+currency,fmt(amount)+' '+currency]);
+ }
+ const paid=Number(r.installment_usd);
+ if(r.installment_usd==null||!Number.isFinite(paid)||paid<0)throw Error('Invalid installment summary');
+ rows.push([tr('دفعات تقسيط معتمدة للدورات','Approved tuition installments'),fmt(paid)+' USD']);
+ return (r.receipts.length?stat(rows):'<p>'+tr('لا توجد فواتير دفع مباشر معتمدة.','No approved direct invoices.')+'</p>'+stat(rows))+
+  '<small>'+tr('تُعرض مبالغ السندات المعتمدة كلٌّ بعملتها، والأقساط بالدولار. هذا سجل إداري وليس تأكيدًا مصرفيًا مستقلًا، ولا يُنشئ عمولة أو مستحقًا.','Approved receipt amounts are shown in their own currencies; installments are in USD. This is an administrative record, not independent bank confirmation, and creates no commission or entitlement.')+'</small>';
+}
+
 const number=(label,k,v='',min=0,max=1000000000000)=>field(label,k,'number',`required min="${min}" max="${max}" step="1" value="${esc(v)}"`);
 const hidden=(k,v)=>`<input type="hidden" name="${k}" value="${esc(v)}">`;
 const approve=label=>`<label class="check"><input name="verified" type="checkbox" required value="yes">${label}</label>`;
@@ -68,6 +88,7 @@ async function manager(el){
    <div class="row"><a href="/admin/" class="inline">${tr('إدارة القبول','Admissions')}</a><div class="actions"><a class="btn primary" href="/admin/#enroll">${tr('طلبات الشراكة','Partner applications')}</a>${linkBtn()}${btn(tr('تصدير CSV','Export CSV'),'data-export')}${btn(tr('تحديث','Refresh'),'data-refresh')}</div></div>
    <header class="binary-banner"><div><small>QY LERNEING</small><h1>${tr('الشركاء والمبيعات','Partners & sales')}</h1></div>
    <strong>${c.live?tr('الاحتساب مفعّل','Accrual on'):tr('عرض تقديري فقط · لا استحقاق مالي','Estimate only · No payable accrual')}</strong></header>
+   <section class="panel stack"><h2>${tr('الرسوم التعليمية المسجّلة','Recorded educational tuition')}</h2><div data-tuition aria-live="polite">${tr('جارٍ تحميل ملخص الفواتير…','Loading tuition summary…')}</div></section>
    <section class="panel"><h2>${tr('مالية المبيعات المؤهلة','Qualified sales')}</h2>
    <p class="note">${tr('هذه الأرقام تخص المبيعات المؤهلة لهذا القسم فقط، وليست إجمالي الرسوم التعليمية المحصّلة. ظهور الصفر هنا لا يعني عدم وجود رسوم مسجّلة. التقديرات ليست مستحقات مالية قابلة للسحب.','These figures represent only qualified sales for this section, not total collected tuition. A zero here does not mean no tuition has been recorded. Estimates are not withdrawable balances.')}</p>
    <div class="actions"><a class="btn outline" href="/admin/#payments">${tr('فتح سجل تحصيل رسوم الدورات','Open tuition receipts ledger')}</a></div>
@@ -89,6 +110,13 @@ async function manager(el){
    ${r.partners.map(x=>`<div class="binary-line">${btn(x.code,`data-focus="${esc(x.code)}"`)}<span>${tr('المحيل','Sponsor')} ${esc(x.referrer||'—')} · ${tr('الأب','Parent')} ${esc(x.parent||'—')}</span>${form('status',hidden('target',x.code)+hidden('active',!x.active),x.active?tr('تعليق','Suspend'):tr('تفعيل','Resume'))}</div>`).join('')}</details>
    ${graph(r,true)}
    <section data-cash></section></section>`;
+  const tuition=el.querySelector('[data-tuition]');
+  (async()=>{
+   try{
+    const overview=await rest('rpc/qy_management',await token('admin'),'POST',{op:'overview'});
+    if(tuition.isConnected&&cur===seq)tuition.innerHTML=tuitionMetrics(overview);
+   }catch{if(tuition.isConnected&&cur===seq)tuition.textContent=tr('تعذّر تحميل الرسوم. افتح سجل التحصيل أو حدّث الصفحة.','Unable to load tuition. Open the receipts ledger or refresh.');}
+  })();
   previewBudget(el,c);
   const monitor=el.querySelector('[data-monitor]'),metrics=el.querySelector('[data-metrics]');
   async function list(page){
