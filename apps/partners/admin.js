@@ -67,7 +67,7 @@ async function manager(el){
   el.innerHTML=`<section class="container page binary" dir="${lang()?'ltr':'rtl'}">
    <div class="row"><a href="/admin/" class="inline">${tr('إدارة القبول','Admissions')}</a><div class="actions"><a class="btn primary" href="/admin/#enroll">${tr('طلبات الشراكة','Partner applications')}</a>${linkBtn()}${btn(tr('تصدير CSV','Export CSV'),'data-export')}${btn(tr('تحديث','Refresh'),'data-refresh')}</div></div>
    <header class="binary-banner"><div><small>QY LERNEING</small><h1>${tr('الشركاء والمبيعات','Partners & sales')}</h1></div>
-   <strong>${c.live?tr('الاحتساب مفعّل','Accrual on'):tr('الاحتساب متوقف','Accrual off')}</strong></header>
+   <strong>${c.live?tr('الاحتساب مفعّل','Accrual on'):tr('عرض تقديري فقط · لا استحقاق مالي','Estimate only · No payable accrual')}</strong></header>
    <section class="panel"><h2>${tr('مالية المبيعات المؤهلة','Qualified sales')}</h2>
    <p class="note">${tr('هذه الأرقام تخص المبيعات المؤهلة لهذا القسم فقط، وليست إجمالي الرسوم التعليمية المحصّلة. ظهور الصفر هنا لا يعني عدم وجود رسوم مسجّلة. التقديرات ليست مستحقات مالية قابلة للسحب.','These figures represent only qualified sales for this section, not total collected tuition. A zero here does not mean no tuition has been recorded. Estimates are not withdrawable balances.')}</p>
    <div class="actions"><a class="btn outline" href="/admin/#payments">${tr('فتح سجل تحصيل رسوم الدورات','Open tuition receipts ledger')}</a></div>
