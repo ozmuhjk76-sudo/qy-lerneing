@@ -69,6 +69,8 @@ async function manager(el){
    <header class="binary-banner"><div><small>QY LERNEING</small><h1>${tr('الشركاء والمبيعات','Partners & sales')}</h1></div>
    <strong>${c.live?tr('الاحتساب مفعّل','Accrual on'):tr('الاحتساب متوقف','Accrual off')}</strong></header>
    <section class="panel"><h2>${tr('مالية المبيعات المؤهلة','Qualified sales')}</h2>
+   <p class="note">${tr('هذه الأرقام تخص المبيعات المؤهلة لهذا القسم فقط، وليست إجمالي الرسوم التعليمية المحصّلة. ظهور الصفر هنا لا يعني عدم وجود رسوم مسجّلة. التقديرات ليست مستحقات مالية قابلة للسحب.','These figures represent only qualified sales for this section, not total collected tuition. A zero here does not mean no tuition has been recorded. Estimates are not withdrawable balances.')}</p>
+   <div class="actions"><a class="btn outline" href="/admin/#payments">${tr('فتح سجل تحصيل رسوم الدورات','Open tuition receipts ledger')}</a></div>
    ${stat([[tr('عدد المبيعات','Sales'),fmt(t.sales)],[tr('الإيراد','Revenue'),money(t.gross)],[tr('المصروفات','Expenses'),money(t.costs)],[tr('صافي الإيراد','Net'),money(t.net)],[tr('الميزانية القصوى','Budget'),money(t.budget)],[tr('إجمالي العمولات','Total awards'),money(t.liability)],[tr('معلّقة','Pending'),money(t.pending)],[tr('مستحقات بعد المدفوع','Outstanding'),money(t.liability-t.paid+t.debt)],[tr('محجوز','Held'),money(t.held)],[tr('مسحوب','Paid'),money(t.paid)],[tr('عجز','Deficit'),money(t.debt)],[tr('متبقٍ بعد الاحتياطي','After reserve'),money(t.retained)]])}</section>
    <details class="panel"><summary>${tr('مراجعة المبيعات والاسترداد','Sales & refunds')} · ${r.sales.length}</summary>${r.sales.map(sale).join('')}</details>
    <details class="panel" data-scenario></details>
